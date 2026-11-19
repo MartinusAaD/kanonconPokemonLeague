@@ -3,6 +3,7 @@ import styles from "./MyProfile.module.css";
 import Button from "../../components/Button/Button";
 import FamilyMemberForm from "../../components/FamilyMemberForm/FamilyMemberForm";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
+import AdminManager from "../../components/AdminManager/AdminManager";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faRightFromBracket } from "@fortawesome/free-solid-svg-icons";
 import { signOut } from "firebase/auth";
@@ -81,7 +82,7 @@ const MyProfile = () => {
   const [savedUserData, setSavedUserData] = useState(null); // snapshot taken when entering edit mode
 
   // ── Tab state ──
-  const [activeTab, setActiveTab] = useState("profile"); // "profile" | "family"
+  const [activeTab, setActiveTab] = useState("profile"); // "profile" | "family" | "admins"
 
   // ── Family members state ──
   const [familyMembers, setFamilyMembers] = useState([]);
@@ -553,6 +554,14 @@ const MyProfile = () => {
               <span className={styles.tabBadge}>{familyMembers.length}</span>
             )}
           </button>
+          {isAdmin && (
+            <button
+              className={`${styles.tabButton} ${activeTab === "admins" ? styles.tabButtonActive : ""}`}
+              onClick={() => handleTabChange("admins")}
+            >
+              Professorer
+            </button>
+          )}
           <button
             className={styles.logoutTabButton}
             onClick={handleSignOut}
@@ -826,6 +835,13 @@ const MyProfile = () => {
                 isSaving={isSavingMember}
               />
             )}
+          </div>
+        )}
+
+        {/* ── Admins Tab (admins only) ──────────────────────────── */}
+        {isAdmin && activeTab === "admins" && (
+          <div className={styles.tabContent}>
+            <AdminManager currentUid={user.uid} />
           </div>
         )}
       </div>
