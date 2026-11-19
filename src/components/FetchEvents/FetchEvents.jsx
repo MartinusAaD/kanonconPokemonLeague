@@ -126,10 +126,64 @@ const DeckListCardStatus = ({ eventId, navigate }) => {
 
 // 🧠 Memoized subcomponent for performance
 
+const PAST_EVENTS_PAGE_SIZE = 10;
+
+/** Page numbers to show, with "…" gaps: e.g. 1 … 4 5 6 … 12 */
+const getPageItems = (current, total) => {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set([1, total, current - 1, current, current + 1]);
+  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const items = [];
+  sorted.forEach((p, i) => {
+    if (i > 0 && p - sorted[i - 1] > 1) items.push(`gap-${p}`);
+    items.push(p);
+  });
+  return items;
+};
+
+const Pagination = ({ page, totalPages, onChange }) => (
+  <nav className={styles.pagination} aria-label="Sidenavigasjon">
+    <button
+      className={styles.pageNavButton}
+      onClick={() => onChange(page - 1)}
+      disabled={page === 1}
+    >
+      ‹ Forrige
+    </button>
+    <div className={styles.pageNumbers}>
+      {getPageItems(page, totalPages).map((item) =>
+        typeof item === "string" ? (
+          <span key={item} className={styles.pageGap}>
+            …
+          </span>
+        ) : (
+          <button
+            key={item}
+            className={`${styles.pageNumber} ${item === page ? styles.pageNumberActive : ""}`}
+            onClick={() => onChange(item)}
+            aria-current={item === page ? "page" : undefined}
+          >
+            {item}
+          </button>
+        ),
+      )}
+    </div>
+    <button
+      className={styles.pageNavButton}
+      onClick={() => onChange(page + 1)}
+      disabled={page === totalPages}
+    >
+      Neste ›
+    </button>
+  </nav>
+);
+
 const EventList = memo(({ events, status, isAdmin, limit }) => {
   const [visibilityNotification, setVisibilityNotification] = useState(null);
+  const [page, setPage] = useState(1);
   const navigate = useNavigate();
   const notificationTimeoutRef = useRef(null);
+  const listTopRef = useRef(null);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -162,10 +216,27 @@ const EventList = memo(({ events, status, isAdmin, limit }) => {
       const dateB = parseDate(b.eventData?.eventDate);
       if (!dateA || !dateB) return 0;
       return status === "active" ? dateA - dateB : dateB - dateA;
-    })
-    .slice(0, status === "inactive" ? 10 : limit);
+    });
 
-  if (filteredAndSorted.length === 0) {
+  // Past events are paginated; active events use the optional `limit`
+  const isPaginated = status === "inactive";
+  const totalPages = isPaginated
+    ? Math.max(1, Math.ceil(filteredAndSorted.length / PAST_EVENTS_PAGE_SIZE))
+    : 1;
+  const currentPage = Math.min(page, totalPages); // stay valid if events are deleted
+  const visibleEvents = isPaginated
+    ? filteredAndSorted.slice(
+        (currentPage - 1) * PAST_EVENTS_PAGE_SIZE,
+        currentPage * PAST_EVENTS_PAGE_SIZE,
+      )
+    : filteredAndSorted.slice(0, limit);
+
+  const handlePageChange = (newPage) => {
+    setPage(newPage);
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  if (visibleEvents.length === 0) {
     return (
       <p className={styles.noEvents}>
         Ingen {status === "active" ? "aktive" : "tidligere"} eventer funnet.
@@ -197,8 +268,9 @@ const EventList = memo(({ events, status, isAdmin, limit }) => {
   };
 
   return (
-    <ul className={styles.list}>
-      {filteredAndSorted.map((item, index) => {
+    <>
+    <ul className={styles.list} ref={listTopRef}>
+      {visibleEvents.map((item, index) => {
         const data = item.eventData || {};
         return (
           <Link
@@ -269,6 +341,14 @@ const EventList = memo(({ events, status, isAdmin, limit }) => {
         );
       })}
     </ul>
+    {isPaginated && totalPages > 1 && (
+      <Pagination
+        page={currentPage}
+        totalPages={totalPages}
+        onChange={handlePageChange}
+      />
+    )}
+    </>
   );
 });
 
