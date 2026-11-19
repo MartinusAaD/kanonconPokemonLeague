@@ -98,6 +98,14 @@ const Home = () => {
               />
               <p className={styles.professorName}>Inger</p>
             </div>
+            <div className={styles.professor}>
+              <img
+                src="/avatars/kristian-ngo-avatar.png"
+                alt="Kristian"
+                className={styles.professorAvatar}
+              />
+              <p className={styles.professorName}>Kristian</p>
+            </div>
           </div>
         </div>
       </section>
