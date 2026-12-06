@@ -484,8 +484,10 @@ const EventSpecific = () => {
   };
 
   // ── Withdrawing yourself / a family member ──────────────────────────────
+  // Professors use their own remove button instead
   const canWithdraw = (player) =>
     Boolean(user) &&
+    !isAdmin &&
     isEventActive &&
     !isDeleted &&
     ownPlayerIds.has(player.playerId);

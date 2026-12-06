@@ -21,7 +21,11 @@ import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { faExclamationCircle } from "@fortawesome/free-solid-svg-icons/faExclamationCircle";
 import { getAuthContext } from "../../context/authContext";
 import { Link } from "react-router-dom";
-import { saveContact, validateContact } from "../../utils/contactUtils";
+import {
+  getContact,
+  saveContact,
+  validateContact,
+} from "../../utils/contactUtils";
 
 const EMPTY_FORM = {
   playerId: "",
@@ -129,7 +133,7 @@ const JoinEventForm = ({
   setShowPopUpMessage,
   setPopUpMessage,
 }) => {
-  const { user, isPlayer } = getAuthContext();
+  const { user, isAdmin } = getAuthContext();
   const isLoggedIn = !!user;
 
   // ── Manual form state (guests / admins) ──
@@ -239,14 +243,29 @@ const JoinEventForm = ({
         return;
       }
 
-      // Contact info is private, so only name and birth year are filled in
       const player = snapshot.docs[0].data();
+
+      // Contact info is private: only professors may read it, so only they
+      // get email + mobile filled in. Everyone else types it themselves.
+      let contact = null;
+      if (isAdmin) {
+        try {
+          contact = await getContact(player.playerId);
+        } catch (contactError) {
+          console.warn("Could not load contact info:", contactError.message);
+        }
+      }
+
       setFormData((prev) => ({
         ...prev,
         playerId: player.playerId ?? "",
         firstName: player.firstName ?? "",
         lastName: player.lastName ?? "",
         birthYear: player.birthYear ?? "",
+        ...(contact && {
+          email: contact.email ?? "",
+          phoneNumber: contact.phoneNumber ?? "",
+        }),
       }));
       setValidationErrors({});
     } catch (error) {
