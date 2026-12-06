@@ -54,7 +54,21 @@ service cloud.firestore {
 
     match /shortLinks/{slug} {
       allow read: if true;
-      allow create, update: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ── Player contact info (private) ────────────────────────────────────────
+    // Guests write their email + mobile when signing up; only admins can read.
+
+    match /playerContacts/{playerId} {
+      allow read: if isAdmin();
+      allow create, update: if
+        request.resource.data.keys().hasOnly(['email', 'phoneNumber', 'updatedAt']) &&
+        request.resource.data.email is string &&
+        request.resource.data.email.size() <= 100 &&
+        request.resource.data.phoneNumber is string &&
+        request.resource.data.phoneNumber.size() <= 30;
+      allow delete: if isAdmin();
     }
 
     // ── Players ──────────────────────────────────────────────────────────────
@@ -93,6 +107,20 @@ service cloud.firestore {
       match /decklists/{deckId} {
         allow read, write: if isOwner(uid);
       }
+    }
+
+    // ── Admin statistics (collection-group reads across all users) ────────────
+
+    match /{path=**}/decklists/{deckId} {
+      allow read: if isAdmin();
+    }
+
+    match /{path=**}/familyMembers/{memberId} {
+      allow read: if isAdmin();
+    }
+
+    match /{path=**}/activePlayersList/{entryId} {
+      allow read: if isAdmin();
     }
   }
 }

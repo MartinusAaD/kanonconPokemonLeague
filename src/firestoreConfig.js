@@ -1,6 +1,6 @@
 // Import the functions you need from the SDKs you need
 import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
+import { getAnalytics, logEvent } from "firebase/analytics";
 import {
   getFirestore,
   initializeFirestore,
@@ -44,3 +44,15 @@ export const database = createDatabase();
 export const auth = getAuth(app);
 export const storage = getStorage(app);
 const analytics = getAnalytics(app);
+
+/**
+ * Log a usage event to Google Analytics (viewable in the Firebase console).
+ * Never throws — analytics is often blocked by ad blockers.
+ */
+export const trackEvent = (name, params) => {
+  try {
+    logEvent(analytics, name, params);
+  } catch {
+    /* analytics unavailable — ignore */
+  }
+};

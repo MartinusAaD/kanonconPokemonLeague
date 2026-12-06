@@ -6,11 +6,13 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   getDoc,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   where,
 } from "firebase/firestore";
@@ -19,6 +21,17 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { faExclamationCircle } from "@fortawesome/free-solid-svg-icons/faExclamationCircle";
 import { getAuthContext } from "../../context/authContext";
+import { Link } from "react-router-dom";
+import { saveContact, validateContact } from "../../utils/contactUtils";
+
+const EMPTY_FORM = {
+  playerId: "",
+  firstName: "",
+  lastName: "",
+  birthYear: "",
+  email: "",
+  phoneNumber: "",
+};
 
 // ─── Shared registration logic ───────────────────────────────────────────────
 
@@ -27,10 +40,10 @@ import { getAuthContext } from "../../context/authContext";
  * Returns { success: boolean, message: string, alreadyRegistered?: boolean }
  */
 const registerSinglePlayer = async (eventRef, playerData, maxPlayers) => {
-  const { playerId, firstName, lastName, birthYear, emailPhoneNumber } =
+  const { playerId, firstName, lastName, birthYear, email, phoneNumber } =
     playerData;
 
-  // Upsert player document
+  // Upsert the public player document (name/birth year only — no contact info)
   const playersRef = collection(database, "players");
   const playerQuery = query(playersRef, where("playerId", "==", playerId));
   const playerSnap = await getDocs(playerQuery);
@@ -41,7 +54,6 @@ const registerSinglePlayer = async (eventRef, playerData, maxPlayers) => {
       firstName,
       lastName,
       birthYear,
-      emailPhoneNumber: emailPhoneNumber ?? "",
       joinedAt: serverTimestamp(),
     });
   } else {
@@ -49,8 +61,14 @@ const registerSinglePlayer = async (eventRef, playerData, maxPlayers) => {
       firstName,
       lastName,
       birthYear,
-      emailPhoneNumber: emailPhoneNumber ?? "",
+      // Drop the old public "Epost og/eller Mobil" field if it is still there
+      emailPhoneNumber: deleteField(),
     });
+  }
+
+  // Contact info goes to the private, admin-only collection
+  if (email || phoneNumber) {
+    await saveContact(playerId, { email, phoneNumber });
   }
 
   // Check if already registered
@@ -86,7 +104,9 @@ const registerSinglePlayer = async (eventRef, playerData, maxPlayers) => {
   const waitlistCount = waitCountSnap.size;
   const goesActive = activeCount < maxPlayers && waitlistCount === 0;
 
-  await addDoc(goesActive ? activeRef : waitlistRef, {
+  // Document ID = playerId, so a double-tap or a retry can't create a second
+  // entry for the same player (the repeat write is rejected as an update).
+  await setDoc(doc(goesActive ? activeRef : waitlistRef, playerId), {
     playerId,
     joinedAt: serverTimestamp(),
   });
@@ -116,13 +136,7 @@ const JoinEventForm = ({
   const isLoggedIn = !!user;
 
   // ── Manual form state (guests / admins) ──
-  const [formData, setFormData] = useState({
-    playerId: "",
-    firstName: "",
-    lastName: "",
-    birthYear: "",
-    emailPhoneNumber: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [deckListLink, setDeckListLink] = useState(null);
   const { validationErrors, setValidationErrors, validate } =
@@ -132,6 +146,8 @@ const JoinEventForm = ({
 
   // ── Player selector state (logged-in players) ──
   const [accountPlayers, setAccountPlayers] = useState([]); // [{...userData}, ...familyMembers]
+  // The account holder's contact info — used for themselves and family members
+  const [accountContact, setAccountContact] = useState({ email: "", phoneNumber: "" });
   const [loadingPlayers, setLoadingPlayers] = useState(true);
   const [selectedPlayers, setSelectedPlayers] = useState([]); // ordered selection
   const [isSubmittingSelector, setIsSubmittingSelector] = useState(false);
@@ -154,6 +170,11 @@ const JoinEventForm = ({
         const userDocSnap = await getDoc(doc(database, "users", user.uid));
         const userData = userDocSnap.exists() ? userDocSnap.data() : {};
 
+        setAccountContact({
+          email: userData.email || user.email || "",
+          phoneNumber: userData.phoneNumber ?? "",
+        });
+
         const list = [
           {
             id: "self",
@@ -161,7 +182,6 @@ const JoinEventForm = ({
             lastName: userData.lastName ?? "",
             playerId: userData.playerId ?? "",
             birthYear: userData.birthYear ?? "",
-            emailPhoneNumber: userData.phoneNumber ?? "",
             isSelf: true,
           },
         ];
@@ -178,7 +198,6 @@ const JoinEventForm = ({
             lastName: fm.lastName ?? "",
             playerId: fm.playerId ?? "",
             birthYear: fm.birthYear ?? "",
-            emailPhoneNumber: "",
             isSelf: false,
           });
         });
@@ -192,18 +211,18 @@ const JoinEventForm = ({
     };
 
     fetchAccountPlayers();
-  }, [isLoggedIn, user?.uid]);
+  }, [isLoggedIn, user?.uid, user?.email]);
+
+  // Logged-in sign-ups use the profile's contact info, so it must be complete
+  const accountContactMissing =
+    isLoggedIn &&
+    !loadingPlayers &&
+    Object.keys(validateContact(accountContact)).length > 0;
 
   // ─── Manual form handlers ─────────────────────────────────────────────────
 
   const resetForm = () => {
-    setFormData({
-      playerId: "",
-      firstName: "",
-      lastName: "",
-      birthYear: "",
-      emailPhoneNumber: "",
-    });
+    setFormData(EMPTY_FORM);
   };
 
   const handleChange = (e) => {
@@ -223,14 +242,15 @@ const JoinEventForm = ({
         return;
       }
 
+      // Contact info is private, so only name and birth year are filled in
       const player = snapshot.docs[0].data();
-      setFormData({
+      setFormData((prev) => ({
+        ...prev,
         playerId: player.playerId ?? "",
         firstName: player.firstName ?? "",
         lastName: player.lastName ?? "",
         birthYear: player.birthYear ?? "",
-        emailPhoneNumber: player.emailPhoneNumber ?? "",
-      });
+      }));
       setValidationErrors({});
     } catch (error) {
       console.error(error.message);
@@ -254,11 +274,7 @@ const JoinEventForm = ({
       const eventDataFromDB = eventSnap.data().eventData;
       const maxPlayers = Number(eventDataFromDB.maxPlayerCount);
 
-      const result = await registerSinglePlayer(
-        eventRef,
-        { ...formData, emailPhoneNumber: formData.emailPhoneNumber },
-        maxPlayers,
-      );
+      const result = await registerSinglePlayer(eventRef, formData, maxPlayers);
 
       if (result.alreadyRegistered) {
         setPopUpMessage(result.message);
@@ -299,7 +315,7 @@ const JoinEventForm = ({
 
   const handleSelectorSubmit = async (e) => {
     e.preventDefault();
-    if (selectedPlayers.length === 0) return;
+    if (selectedPlayers.length === 0 || accountContactMissing) return;
 
     setIsSubmittingSelector(true);
     const messages = [];
@@ -318,7 +334,11 @@ const JoinEventForm = ({
       const maxPlayers = Number(eventDataFromDB.maxPlayerCount);
 
       for (const player of selectedPlayers) {
-        const result = await registerSinglePlayer(eventRef, player, maxPlayers);
+        const result = await registerSinglePlayer(
+          eventRef,
+          { ...player, ...accountContact },
+          maxPlayers,
+        );
         messages.push(result.message);
       }
 
@@ -334,6 +354,63 @@ const JoinEventForm = ({
   };
 
   // ─── Render ───────────────────────────────────────────────────────────────
+
+  const renderFieldError = (field) => (
+    <p className={styles.errorMessage}>
+      {validationErrors[field] && (
+        <>
+          <FontAwesomeIcon icon={faExclamationCircle} className={styles.errorIcon} />{" "}
+          {validationErrors[field]}
+        </>
+      )}
+    </p>
+  );
+
+  // Email + mobile, shared by the guest form and "Legg til andre"
+  const renderContactFields = () => (
+    <>
+      <div className={styles.groupContainer}>
+        <label htmlFor="email" className={styles.label}>
+          E-post *
+        </label>
+        <input
+          type="email"
+          name="email"
+          id="email"
+          autoComplete="email"
+          className={styles.input}
+          placeholder="navn@eksempel.no"
+          maxLength={100}
+          value={formData.email}
+          onChange={handleChange}
+        />
+        {renderFieldError("email")}
+      </div>
+
+      <div className={styles.groupContainer}>
+        <label htmlFor="phoneNumber" className={styles.label}>
+          Mobil *
+        </label>
+        <input
+          type="tel"
+          name="phoneNumber"
+          id="phoneNumber"
+          autoComplete="tel"
+          inputMode="tel"
+          className={styles.input}
+          placeholder="f.eks. 412 34 567"
+          maxLength={20}
+          value={formData.phoneNumber}
+          onChange={handleChange}
+        />
+        {renderFieldError("phoneNumber")}
+        <p className={styles.contactHint}>
+          Brukes kun av Kanoncon-professorene, f.eks. ved venteliste. Vises ikke
+          offentlig.
+        </p>
+      </div>
+    </>
+  );
 
   // Logged-in player: show selector UI
   if (isLoggedIn) {
@@ -407,6 +484,19 @@ const JoinEventForm = ({
                 </div>
               )}
 
+              {accountContactMissing && (
+                <div className={styles.contactMissingBanner}>
+                  <FontAwesomeIcon icon={faExclamationCircle} />
+                  <p>
+                    Vi trenger både e-post og mobilnummer for påmelding.{" "}
+                    <Link to="/my-profile" className={styles.contactMissingLink}>
+                      Oppdater profilen din
+                    </Link>{" "}
+                    og kom tilbake hit.
+                  </p>
+                </div>
+              )}
+
               {feedbackMessage && (
                 <div className={styles.feedbackContainer}>
                   <h2 className={styles.feedbackMessage}>{feedbackMessage}</h2>
@@ -418,7 +508,9 @@ const JoinEventForm = ({
                   className={styles.submitButton}
                   type="submit"
                   disabled={
-                    selectedPlayers.length === 0 || isSubmittingSelector
+                    selectedPlayers.length === 0 ||
+                    isSubmittingSelector ||
+                    accountContactMissing
                   }
                 >
                   {isSubmittingSelector
@@ -572,33 +664,7 @@ const JoinEventForm = ({
                   </p>
                 </div>
 
-                {/* Email / Phone */}
-                <div className={styles.groupContainer}>
-                  <label htmlFor="emailPhoneNumber" className={styles.label}>
-                    Epost og/eller Mobil *
-                  </label>
-                  <input
-                    type="text"
-                    name="emailPhoneNumber"
-                    id="emailPhoneNumber"
-                    className={styles.input}
-                    placeholder="Skriv inn ønsket kontakt metode"
-                    maxLength={50}
-                    value={formData.emailPhoneNumber}
-                    onChange={handleChange}
-                  />
-                  <p className={styles.errorMessage}>
-                    {validationErrors.emailPhoneNumber && (
-                      <>
-                        <FontAwesomeIcon
-                          icon={faExclamationCircle}
-                          className={styles.errorIcon}
-                        />{" "}
-                        {validationErrors.emailPhoneNumber}
-                      </>
-                    )}
-                  </p>
-                </div>
+                {renderContactFields()}
 
                 {/* Submit */}
                 <div className={styles.groupContainer}>
@@ -754,33 +820,7 @@ const JoinEventForm = ({
               </p>
             </div>
 
-            {/* Email / Phone */}
-            <div className={styles.groupContainer}>
-              <label htmlFor="emailPhoneNumber" className={styles.label}>
-                Epost og/eller Mobil *
-              </label>
-              <input
-                type="text"
-                name="emailPhoneNumber"
-                id="emailPhoneNumber"
-                className={styles.input}
-                placeholder="Skriv inn ønsket kontakt metode"
-                maxLength={50}
-                value={formData.emailPhoneNumber}
-                onChange={handleChange}
-              />
-              <p className={styles.errorMessage}>
-                {validationErrors.emailPhoneNumber && (
-                  <>
-                    <FontAwesomeIcon
-                      icon={faExclamationCircle}
-                      className={styles.errorIcon}
-                    />{" "}
-                    {validationErrors.emailPhoneNumber}
-                  </>
-                )}
-              </p>
-            </div>
+            {renderContactFields()}
 
             {/* Submit */}
             <div className={styles.groupContainer}>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { validateContact } from "../utils/contactUtils";
 
 export const useRegisterValidation = () => {
   const [validationErrors, setValidationErrors] = useState({});
@@ -26,15 +27,7 @@ export const useRegisterValidation = () => {
       errors.birthYear = "Fødselsår må være et 4-sifret årstall";
     }
 
-    if (!formData.email.trim()) {
-      errors.email = "E-post er påkrevd";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      errors.email = "Ugyldig e-postadresse";
-    }
-
-    if (!formData.phoneNumber.trim()) {
-      errors.phoneNumber = "Telefonnummer er påkrevd";
-    }
+    Object.assign(errors, validateContact(formData));
 
     if (!formData.password) {
       errors.password = "Passord er påkrevd";

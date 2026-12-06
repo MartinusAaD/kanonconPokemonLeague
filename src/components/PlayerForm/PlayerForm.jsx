@@ -5,6 +5,7 @@ import Button from "../Button/Button";
 import {
   addDoc,
   collection,
+  deleteField,
   doc,
   getDocs,
   query,
@@ -14,15 +15,26 @@ import {
 } from "firebase/firestore";
 import { database } from "../../firestoreConfig";
 import { useLocation, useParams } from "react-router-dom";
+import {
+  getContact,
+  saveContact,
+  splitLegacyContact,
+  validateContact,
+} from "../../utils/contactUtils";
+
+const EMPTY_FORM = {
+  playerId: "",
+  firstName: "",
+  lastName: "",
+  birthYear: "",
+  email: "",
+  phoneNumber: "",
+};
 
 const PlayerForm = () => {
-  const [formData, setFormData] = useState({
-    playerId: "",
-    firstName: "",
-    lastName: "",
-    birthYear: "",
-    emailPhoneNumber: "",
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  // The old free-text "Epost og/eller Mobil" value, shown as a hint while editing
+  const [legacyContact, setLegacyContact] = useState("");
   const [isInEditMode, setIsInEditMode] = useState(false);
   const [docId, setDocId] = useState(null);
   const [originalPlayerId, setOriginalPlayerId] = useState("");
@@ -62,12 +74,24 @@ const PlayerForm = () => {
         const docData = snapshot.docs[0].data(); // <- use this
         setDocId(snapshot.docs[0].id);
         setOriginalPlayerId(docData.playerId ?? "");
+
+        // Private contact record first; fall back to the old combined field
+        let contact = null;
+        try {
+          contact = await getContact(docData.playerId);
+        } catch (contactError) {
+          console.warn("Could not load contact info:", contactError.message);
+        }
+        const legacy = splitLegacyContact(docData.emailPhoneNumber);
+        setLegacyContact(docData.emailPhoneNumber ?? "");
+
         setFormData({
           playerId: docData.playerId ?? "",
           firstName: docData.firstName ?? "",
           lastName: docData.lastName ?? "",
           birthYear: docData.birthYear ?? "",
-          emailPhoneNumber: docData.emailPhoneNumber ?? "",
+          email: contact?.email || legacy.email,
+          phoneNumber: contact?.phoneNumber || legacy.phoneNumber,
         });
       } catch (error) {
         console.log(error.message);
@@ -85,22 +109,8 @@ const PlayerForm = () => {
   }, [feedbackMessage]);
 
   const resetForm = () => {
-    if (isInEditMode) {
-      setFormData({
-        playerId: formData.playerId ?? "",
-        firstName: formData.firstName ?? "",
-        lastName: formData.lastName ?? "",
-        birthYear: formData.birthYear ?? "",
-        emailPhoneNumber: formData.emailPhoneNumber ?? "",
-      });
-    } else {
-      setFormData({
-        playerId: "",
-        firstName: "",
-        lastName: "",
-        birthYear: "",
-      });
-    }
+    // Edit mode keeps the saved values on screen; add mode starts fresh
+    if (!isInEditMode) setFormData(EMPTY_FORM);
   };
 
   const handleChange = (e) => {
@@ -115,12 +125,22 @@ const PlayerForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const errors = validate(formData, { skipEmailPhone: isInEditMode });
-
-    if (location !== "/add-player") {
-      if (Object.keys(errors).length > 1) return;
-      if (Object.keys(errors).length > 0) return;
+    // Admins may save a player without contact info, but anything typed must be valid
+    const errors = validate(formData, { skipContact: true });
+    const contactErrors = validateContact(formData);
+    if (!formData.email.trim()) delete contactErrors.email;
+    if (!formData.phoneNumber.trim()) delete contactErrors.phoneNumber;
+    if (errors.length > 0 || Object.keys(contactErrors).length > 0) {
+      setValidationErrors((prev) => ({ ...prev, ...contactErrors }));
+      return;
     }
+    const hasContact = Boolean(formData.email.trim() || formData.phoneNumber.trim());
+    const playerFields = {
+      playerId: formData.playerId.trim(),
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      birthYear: formData.birthYear,
+    };
 
     setIsSubmitting(true);
     try {
@@ -180,7 +200,13 @@ const PlayerForm = () => {
 
         // Update the player document only after cascade succeeds
         const playersRef = doc(database, "players", docId);
-        await updateDoc(playersRef, { ...formData });
+        await updateDoc(playersRef, {
+          ...playerFields,
+          // Contact info now lives in playerContacts — remove the public copy
+          emailPhoneNumber: deleteField(),
+        });
+        if (hasContact) await saveContact(newPlayerId, formData);
+        setLegacyContact("");
 
         if (playerIdChanged) {
           setOriginalPlayerId(newPlayerId);
@@ -189,13 +215,10 @@ const PlayerForm = () => {
         setFeedbackMessage("Spiller er oppdatert!");
       } else {
         await addDoc(collection(database, "players"), {
-          playerId: formData.playerId ?? "",
-          firstName: formData.firstName ?? "",
-          lastName: formData.lastName ?? "",
-          birthYear: formData.birthYear ?? "",
-          emailPhoneNumber: formData.emailPhoneNumber ?? "",
+          ...playerFields,
           joinedAt: serverTimestamp(),
         });
+        if (hasContact) await saveContact(playerFields.playerId, formData);
         setFeedbackMessage("Spiller er lagt til!");
       }
     } catch (error) {
@@ -314,32 +337,47 @@ const PlayerForm = () => {
               </p>
             </div>
 
-            {/* Email / Phone */}
-            {isInEditMode && (
-              <div className={styles.groupContainer}>
-                <label
-                  htmlFor="emailPhoneNumber"
-                  className={styles.label}
-                  title="Brukes ved venteliste."
-                >
-                  Epost og/eller Mobil *
-                </label>
-                <input
-                  type="text"
-                  name="emailPhoneNumber"
-                  id="emailPhoneNumber"
-                  className={styles.input}
-                  placeholder="Skrv inn ønska kontakt metode"
-                  maxLength={50}
-                  value={formData.emailPhoneNumber}
-                  onChange={handleChange}
-                  title="Brukes ved venteliste."
-                />
-                <p className={styles.errorMessage}>
-                  {validationErrors.emailPhoneNumber}
+            {/* Email + mobile (private — only professors can see these) */}
+            <div className={styles.groupContainer}>
+              <label htmlFor="email" className={styles.label} title="Brukes ved venteliste.">
+                E-post
+              </label>
+              <input
+                type="email"
+                name="email"
+                id="email"
+                className={styles.input}
+                placeholder="navn@eksempel.no"
+                maxLength={100}
+                value={formData.email}
+                onChange={handleChange}
+              />
+              <p className={styles.errorMessage}>{validationErrors.email}</p>
+            </div>
+
+            <div className={styles.groupContainer}>
+              <label htmlFor="phoneNumber" className={styles.label} title="Brukes ved venteliste.">
+                Mobil
+              </label>
+              <input
+                type="tel"
+                name="phoneNumber"
+                id="phoneNumber"
+                inputMode="tel"
+                className={styles.input}
+                placeholder="f.eks. 412 34 567"
+                maxLength={20}
+                value={formData.phoneNumber}
+                onChange={handleChange}
+              />
+              <p className={styles.errorMessage}>{validationErrors.phoneNumber}</p>
+              {legacyContact && (
+                <p className={styles.legacyHint}>
+                  Gammel kontaktinfo: «{legacyContact}». Sjekk feltene over og
+                  trykk Send Inn for å lagre den i det nye formatet.
                 </p>
-              </div>
-            )}
+              )}
+            </div>
 
             {/* Submit */}
             <div className={styles.groupContainer}>

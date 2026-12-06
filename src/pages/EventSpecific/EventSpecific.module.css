@@ -1079,3 +1079,37 @@
 .notFoundClose:hover {
   opacity: 0.8;
 }
+
+/* ── Soft-deleted event (admins only) ───────────────────────────── */
+.deletedBanner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-medium);
+  padding: var(--spacing-medium) var(--spacing-large);
+  background: rgba(223, 74, 76, 0.12);
+  border: 1px solid rgba(223, 74, 76, 0.45);
+  border-radius: var(--border-radius-small);
+  color: var(--font-color-dark);
+  font-weight: 600;
+}
+
+.deletedBanner p {
+  margin: 0;
+}
+
+.restoreButton {
+  padding: var(--spacing-small) var(--spacing-large);
+  background: var(--kanoncon-color-green);
+  color: var(--font-color-light);
+  border: none;
+  border-radius: var(--border-radius-xs);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.restoreButton:hover {
+  opacity: 0.85;
+}

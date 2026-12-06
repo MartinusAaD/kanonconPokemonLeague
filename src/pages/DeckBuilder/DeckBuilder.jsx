@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { database } from "../../firestoreConfig";
+import { database, trackEvent } from "../../firestoreConfig";
 import {
   doc,
   getDoc,
@@ -182,6 +182,13 @@ const DeckBuilder = () => {
     setsLegalityRef,
     ensureSetOfficialCode,
   });
+
+  // ── Usage tracking (Firebase Analytics — covers guests too) ─────────────
+  useEffect(() => {
+    trackEvent("deck_builder_open", { logged_in: Boolean(user), new_deck: !deckId });
+    // Only once per visit to the page
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ── Draft persistence ────────────────────────────────────────────────────
 
@@ -565,6 +572,7 @@ const DeckBuilder = () => {
         navigate(`/deck-builder/${ref.id}`, { replace: true });
       }
       localStorage.removeItem(LS_KEY);
+      trackEvent("deck_saved", { new_deck: !deckId });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 2500);
     } catch (err) {
@@ -578,6 +586,7 @@ const DeckBuilder = () => {
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(formatDeckList(deck));
+      trackEvent("deck_exported", { logged_in: Boolean(user) });
       setCopySuccess(true);
       setTimeout(() => setCopySuccess(false), 2000);
     } catch {

@@ -9,10 +9,9 @@ import {
   collection,
   query,
   where,
-  addDoc,
-  deleteDoc,
   updateDoc,
   setDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { useParams, useNavigate } from "react-router-dom";
 import JoinEventForm from "../../components/JoinEventForm/JoinEventForm";
@@ -30,6 +29,11 @@ import PopUpMessage from "../../components/PopUpMessage/PopUpMessage";
 import AnnouncementBanner from "../../components/AnnouncementBanner/AnnouncementBanner";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import LoadingTimeout from "../../components/LoadingTimeout/LoadingTimeout";
+import {
+  daysUntilPurge,
+  isEventDeleted,
+  restoreEvent,
+} from "../../utils/eventDeletion";
 
 const LOADING_TIMEOUT_MS = 10000;
 
@@ -148,6 +152,7 @@ const EventSpecific = () => {
   const isNoSignupEvent = NO_SIGNUP_EVENT_TYPES.includes(
     eventData?.eventData?.typeOfEvent,
   );
+  const isDeleted = isEventDeleted(eventData);
 
   // Intersection Observer for scroll animations
   const observerRef = useRef(null);
@@ -254,16 +259,29 @@ const EventSpecific = () => {
 
     const listenToList = (subName, setList) => {
       let initialized = false;
+      // Snapshots arrive in order, but the async player lookup for each one can
+      // finish out of order (e.g. a stale cached snapshot resolving after the
+      // fresh server one). Only the newest snapshot is allowed to update state.
+      let latestSnapshot = 0;
       const subRef = collection(database, "events", id, subName);
       return onSnapshot(
         subRef,
         async (snap) => {
+          const snapshotNumber = ++latestSnapshot;
           try {
-            const playerDocs = snap.docs.map((d) => ({
-              playerId: d.data().playerId,
-              joinedAt: d.data().joinedAt?.seconds || 0,
-            }));
-            const players = await fetchFullPlayers(playerDocs);
+            // One entry per player, keeping the earliest join if duplicates exist
+            const byPlayer = new Map();
+            snap.docs.forEach((d) => {
+              const data = d.data({ serverTimestamps: "estimate" });
+              if (!data.playerId) return;
+              const joinedAt = data.joinedAt?.toMillis?.() ?? 0;
+              const existing = byPlayer.get(data.playerId);
+              if (!existing || joinedAt < existing.joinedAt) {
+                byPlayer.set(data.playerId, { playerId: data.playerId, joinedAt });
+              }
+            });
+            const players = await fetchFullPlayers([...byPlayer.values()]);
+            if (snapshotNumber !== latestSnapshot) return;
             setList(players);
           } catch (err) {
             console.error(`Error loading ${subName}:`, err);
@@ -337,6 +355,31 @@ const EventSpecific = () => {
   const closeConfirmDialog = () =>
     setConfirmDialog({ isOpen: false, message: "", onConfirm: null });
 
+  /**
+   * Move a player between two event lists in one atomic batch, so the player
+   * is never in both lists (or neither) if something fails halfway.
+   */
+  const movePlayerBetweenLists = async (playerId, fromName, toName) => {
+    const eventRef = doc(database, "events", id);
+    const fromRef = collection(eventRef, fromName);
+    const toRef = collection(eventRef, toName);
+
+    const [fromSnap, toSnap] = await Promise.all([
+      getDocs(query(fromRef, where("playerId", "==", playerId))),
+      getDocs(query(toRef, where("playerId", "==", playerId))),
+    ]);
+
+    if (fromSnap.empty) return; // player not in the source list
+
+    const batch = writeBatch(database);
+    fromSnap.docs.forEach((docSnap) => batch.delete(docSnap.ref));
+    // Only add if not already in the target list (avoids duplicates)
+    if (toSnap.empty) {
+      batch.set(doc(toRef, playerId), { playerId, joinedAt: new Date() });
+    }
+    await batch.commit();
+  };
+
   // Handle moving from waitlist to active
   const handleMoveToActive = async (playerId) => {
     if (!eventData) return;
@@ -351,27 +394,7 @@ const EventSpecific = () => {
     }
 
     try {
-      const eventRef = doc(database, "events", id);
-      const activeRef = collection(eventRef, "activePlayersList");
-      const waitRef = collection(eventRef, "waitListedPlayers");
-
-      // Query waitlist for this player
-      const waitQuerySnapshot = await getDocs(
-        query(waitRef, where("playerId", "==", playerId)),
-      );
-
-      if (waitQuerySnapshot.empty) return; // player not in waitlist
-
-      // Delete the player from the waitlist
-      for (const docSnap of waitQuerySnapshot.docs) {
-        await deleteDoc(docSnap.ref);
-      }
-
-      // Add to active
-      await addDoc(activeRef, {
-        playerId,
-        joinedAt: new Date(), // or serverTimestamp() if you want server time
-      });
+      await movePlayerBetweenLists(playerId, "waitListedPlayers", "activePlayersList");
     } catch (error) {
       console.error("Error moving player from waitlist to active:", error);
     }
@@ -382,27 +405,7 @@ const EventSpecific = () => {
     if (!eventData) return;
 
     try {
-      const eventRef = doc(database, "events", id);
-      const activeRef = collection(eventRef, "activePlayersList");
-      const waitRef = collection(eventRef, "waitListedPlayers");
-
-      // Query active list for this player
-      const activeQuerySnapshot = await getDocs(
-        query(activeRef, where("playerId", "==", playerId)),
-      );
-
-      if (activeQuerySnapshot.empty) return; // player not in active list
-
-      // Delete the player from the active list
-      for (const docSnap of activeQuerySnapshot.docs) {
-        await deleteDoc(docSnap.ref);
-      }
-
-      // Add to waitlist
-      await addDoc(waitRef, {
-        playerId,
-        joinedAt: new Date(),
-      });
+      await movePlayerBetweenLists(playerId, "activePlayersList", "waitListedPlayers");
     } catch (error) {
       console.error("Error moving player from active to waitlist:", error);
     }
@@ -525,11 +528,30 @@ const EventSpecific = () => {
     <div className={styles.eventWrapper}>
       <div className={styles.eventContainer}>
         <h1 className={`${styles.header} ${styles.fadeIn}`}>
-          {isEventActive ? "Event Påmelding" : "Påmelding er stengt"}
+          {isEventActive && !isDeleted ? "Event Påmelding" : "Påmelding er stengt"}
         </h1>
 
-        {eventData ? (
+        {eventData && (!isDeleted || isAdmin) ? (
           <>
+            {isDeleted && (
+              <div className={styles.deletedBanner}>
+                <p>
+                  Dette eventet er slettet og fjernes permanent om{" "}
+                  {daysUntilPurge(eventData)}{" "}
+                  {daysUntilPurge(eventData) === 1 ? "dag" : "dager"}.
+                </p>
+                <Button
+                  className={styles.restoreButton}
+                  onClick={() =>
+                    restoreEvent(id).catch((err) =>
+                      console.error("Could not restore event:", err),
+                    )
+                  }
+                >
+                  Gjenopprett
+                </Button>
+              </div>
+            )}
             <div
               className={`${styles.eventInfoContainer} ${styles.fadeInDelay1}`}
             >
@@ -590,7 +612,7 @@ const EventSpecific = () => {
             </div>
 
             <div className={styles.fadeInDelay1}>
-              {DECK_LIST_EVENT_TYPES.includes(eventData.eventData?.typeOfEvent) && (
+              {DECK_LIST_EVENT_TYPES.includes(eventData.eventData?.typeOfEvent) && !isDeleted && (
                 <DeckListEntry
                   eventId={id}
                   eventDate={eventData.eventData?.eventDate}
@@ -607,7 +629,7 @@ const EventSpecific = () => {
                 </section>
               )}
 
-              {!isNoSignupEvent && isEventActive && (
+              {!isNoSignupEvent && isEventActive && !isDeleted && (
                 <JoinEventForm
                   id={id}
                   eventData={eventData}

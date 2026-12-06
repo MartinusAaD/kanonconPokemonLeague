@@ -3,12 +3,17 @@ import styles from "./MyProfile.module.css";
 import Button from "../../components/Button/Button";
 import FamilyMemberForm from "../../components/FamilyMemberForm/FamilyMemberForm";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
-import AdminManager from "../../components/AdminManager/AdminManager";
+import AdminDashboard from "../../components/AdminDashboard/AdminDashboard";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faRightFromBracket } from "@fortawesome/free-solid-svg-icons";
 import { signOut } from "firebase/auth";
 import { auth, database } from "../../firestoreConfig";
 import { getAuthContext } from "../../context/authContext";
+import {
+  normalizePhone,
+  saveContact,
+  validateContact,
+} from "../../utils/contactUtils";
 import {
   addDoc,
   collection,
@@ -80,6 +85,7 @@ const MyProfile = () => {
   const [validationErrors, setValidationErrors] = useState({});
   const [originalPlayerId, setOriginalPlayerId] = useState("");
   const [savedUserData, setSavedUserData] = useState(null); // snapshot taken when entering edit mode
+  const [contactMissing, setContactMissing] = useState(false); // profile lacks email/mobile
 
   // ── Tab state ──
   const [activeTab, setActiveTab] = useState("profile"); // "profile" | "family" | "admins"
@@ -100,15 +106,24 @@ const MyProfile = () => {
         const docSnap = await getDoc(doc(database, "users", user.uid));
         if (!docSnap.exists()) return;
         const d = docSnap.data();
-        setUserData({
+        const loaded = {
           firstName: d.firstName || "",
           lastName: d.lastName || "",
           playerId: d.playerId || "",
           phoneNumber: d.phoneNumber || "",
           email: d.email || user.email || "",
           birthYear: d.birthYear || "",
-        });
+        };
+        setUserData(loaded);
         setOriginalPlayerId(d.playerId || "");
+
+        // Email + mobile are now required — open the form so the user can fix it
+        if (Object.keys(validateContact(loaded)).length > 0) {
+          setContactMissing(true);
+          setSavedUserData(loaded);
+          setIsEditMode(true);
+          setValidationErrors(validateContact(loaded));
+        }
       } catch (error) {
         console.error(error.message);
       } finally {
@@ -157,6 +172,7 @@ const MyProfile = () => {
       errors.playerId = "Player ID må kun inneholde tall";
     if (userData.birthYear && !/^\d{4}$/.test(userData.birthYear))
       errors.birthYear = "Fødselsår må være et 4-sifret år";
+    Object.assign(errors, validateContact(userData));
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -193,14 +209,27 @@ const MyProfile = () => {
       }
 
       // Save user doc
+      const contact = {
+        email: userData.email.trim(),
+        phoneNumber: normalizePhone(userData.phoneNumber),
+      };
       await updateDoc(doc(database, "users", user.uid), {
         firstName: userData.firstName,
         lastName: userData.lastName,
         playerId: newPlayerId,
-        phoneNumber: userData.phoneNumber,
-        email: userData.email,
+        phoneNumber: contact.phoneNumber,
+        email: contact.email,
         birthYear: userData.birthYear,
       });
+
+      // Keep the private contact records in sync for this account's players
+      // (family members use the account holder's contact info)
+      const accountPlayerIds = [
+        newPlayerId,
+        ...familyMembers.map((m) => m.playerId),
+      ].filter(Boolean);
+      await Promise.all(accountPlayerIds.map((pid) => saveContact(pid, contact)));
+      setContactMissing(false);
 
       if (newPlayerId) {
         const playersRef = collection(database, "players");
@@ -385,6 +414,9 @@ const MyProfile = () => {
           // Unclaim old ID, claim new ID
           await unclaimPlayerId(oldPlayerId);
           await claimPlayerId(newPlayerId, user.uid, editingMember.id);
+          if (Object.keys(validateContact(userData)).length === 0) {
+            await saveContact(newPlayerId, userData);
+          }
 
           // Sync name/year to new player doc
           const snap = await getDocs(
@@ -453,6 +485,10 @@ const MyProfile = () => {
 
         // Claim the player ID and sync details
         await claimPlayerId(data.playerId, user.uid, newDocRef.id);
+        // Family members use the account holder's contact info
+        if (Object.keys(validateContact(userData)).length === 0) {
+          await saveContact(data.playerId, userData);
+        }
         const playersRef = collection(database, "players");
         const snap = await getDocs(
           query(playersRef, where("playerId", "==", data.playerId)),
@@ -539,29 +575,31 @@ const MyProfile = () => {
 
         {/* ── Tab Bar ────────────────────────────────────────────── */}
         <nav className={styles.tabBar}>
-          <button
-            className={`${styles.tabButton} ${activeTab === "profile" ? styles.tabButtonActive : ""}`}
-            onClick={() => handleTabChange("profile")}
-          >
-            Min Profil
-          </button>
-          <button
-            className={`${styles.tabButton} ${activeTab === "family" ? styles.tabButtonActive : ""}`}
-            onClick={() => handleTabChange("family")}
-          >
-            Familie
-            {familyMembers.length > 0 && (
-              <span className={styles.tabBadge}>{familyMembers.length}</span>
-            )}
-          </button>
-          {isAdmin && (
+          <div className={styles.tabScroller}>
             <button
-              className={`${styles.tabButton} ${activeTab === "admins" ? styles.tabButtonActive : ""}`}
-              onClick={() => handleTabChange("admins")}
+              className={`${styles.tabButton} ${activeTab === "profile" ? styles.tabButtonActive : ""}`}
+              onClick={() => handleTabChange("profile")}
             >
-              Professorer
+              Min Profil
             </button>
-          )}
+            <button
+              className={`${styles.tabButton} ${activeTab === "family" ? styles.tabButtonActive : ""}`}
+              onClick={() => handleTabChange("family")}
+            >
+              Familie
+              {familyMembers.length > 0 && (
+                <span className={styles.tabBadge}>{familyMembers.length}</span>
+              )}
+            </button>
+            {isAdmin && (
+              <button
+                className={`${styles.tabButton} ${activeTab === "admin" ? styles.tabButtonActive : ""}`}
+                onClick={() => handleTabChange("admin")}
+              >
+                Admin
+              </button>
+            )}
+          </div>
           <button
             className={styles.logoutTabButton}
             onClick={handleSignOut}
@@ -620,6 +658,13 @@ const MyProfile = () => {
                 onSubmit={handleSubmit}
               >
                 <h2 className={styles.formHeader}>Rediger Profil</h2>
+
+                {contactMissing && (
+                  <p className={styles.contactNotice}>
+                    Vi trenger nå både e-post og mobilnummer. Fyll inn det som
+                    mangler og trykk Lagre for å kunne melde deg på eventer.
+                  </p>
+                )}
 
                 <div className={styles.formGroup}>
                   <label htmlFor="firstName" className={styles.label}>
@@ -687,34 +732,47 @@ const MyProfile = () => {
 
                 <div className={styles.formGroup}>
                   <label htmlFor="email" className={styles.label}>
-                    Email
+                    E-post *
                   </label>
                   <input
                     type="email"
                     name="email"
                     id="email"
+                    autoComplete="email"
                     className={styles.input}
-                    placeholder="Skriv inn email"
+                    placeholder="Skriv inn e-post"
                     maxLength={100}
                     value={userData.email}
                     onChange={handleChange}
                   />
+                  {validationErrors.email && (
+                    <p className={styles.errorMessage}>
+                      {validationErrors.email}
+                    </p>
+                  )}
                 </div>
 
                 <div className={styles.formGroup}>
                   <label htmlFor="phoneNumber" className={styles.label}>
-                    Telefonnummer
+                    Mobilnummer *
                   </label>
                   <input
                     type="tel"
                     name="phoneNumber"
                     id="phoneNumber"
+                    autoComplete="tel"
+                    inputMode="tel"
                     className={styles.input}
-                    placeholder="Skriv inn telefonnummer"
+                    placeholder="Skriv inn mobilnummer"
                     maxLength={20}
                     value={userData.phoneNumber}
                     onChange={handleChange}
                   />
+                  {validationErrors.phoneNumber && (
+                    <p className={styles.errorMessage}>
+                      {validationErrors.phoneNumber}
+                    </p>
+                  )}
                 </div>
 
                 <div className={styles.formGroup}>
@@ -838,10 +896,10 @@ const MyProfile = () => {
           </div>
         )}
 
-        {/* ── Admins Tab (admins only) ──────────────────────────── */}
-        {isAdmin && activeTab === "admins" && (
+        {/* ── Admin Tab (admins only) ───────────────────────────── */}
+        {isAdmin && activeTab === "admin" && (
           <div className={styles.tabContent}>
-            <AdminManager currentUid={user.uid} />
+            <AdminDashboard currentUid={user.uid} />
           </div>
         )}
       </div>

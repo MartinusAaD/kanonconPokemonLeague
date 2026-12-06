@@ -11,6 +11,7 @@ import { auth, database } from "../../firestoreConfig";
 import {
   addDoc,
   collection,
+  deleteField,
   doc,
   getDocs,
   query,
@@ -21,6 +22,7 @@ import {
 } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 import { useRegisterValidation } from "../../hooks/useRegisterValidation";
+import { normalizePhone, saveContact } from "../../utils/contactUtils";
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -90,7 +92,7 @@ const Register = () => {
         playerId: formData.playerId.trim(),
         birthYear: formData.birthYear.trim(),
         email: formData.email.trim(),
-        phoneNumber: formData.phoneNumber.trim(),
+        phoneNumber: normalizePhone(formData.phoneNumber),
         role: "player",
         createdAt: serverTimestamp(),
       });
@@ -109,7 +111,6 @@ const Register = () => {
           firstName: formData.firstName.trim(),
           lastName: formData.lastName.trim(),
           birthYear: formData.birthYear.trim(),
-          emailPhoneNumber: formData.phoneNumber.trim(),
           claimedByUid: uid,
           joinedAt: serverTimestamp(),
         });
@@ -119,10 +120,16 @@ const Register = () => {
           firstName: formData.firstName.trim(),
           lastName: formData.lastName.trim(),
           birthYear: formData.birthYear.trim(),
-          emailPhoneNumber: formData.phoneNumber.trim(),
+          emailPhoneNumber: deleteField(), // old public contact field
           claimedByUid: uid,
         });
       }
+
+      // 5. Contact info goes to the private collection
+      await saveContact(formData.playerId.trim(), {
+        email: formData.email,
+        phoneNumber: formData.phoneNumber,
+      });
 
       navigate("/my-profile");
     } catch (error) {
@@ -251,7 +258,7 @@ const Register = () => {
         {/* Phone Number */}
         <div className={styles.groupContainer}>
           <label htmlFor="phoneNumber" className={styles.formLabel}>
-            Telefonnummer *
+            Mobilnummer *
           </label>
           <input
             type="tel"

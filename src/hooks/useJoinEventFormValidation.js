@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { validateContact } from "../utils/contactUtils";
 
 export const useJoinEventFormValidation = () => {
   const [validationErrors, setValidationErrors] = useState({});
@@ -28,10 +29,9 @@ export const useJoinEventFormValidation = () => {
       newErrors.birthYear = "Fødselsåret ditt skal bestå av 4 tall!";
     }
 
-    // Email / Phone Number
-    if (!options.skipEmailPhone && !values.emailPhoneNumber?.trim()) {
-      newErrors.emailPhoneNumber =
-        "Email og/eller Telefon nummer er nødvendig.";
+    // Email + mobile (both required)
+    if (!options.skipContact) {
+      Object.assign(newErrors, validateContact(values));
     }
 
     setValidationErrors(newErrors);

@@ -53,6 +53,8 @@ const DeckListSubmit = () => {
 
   const [mode, setMode] = useState("text");
   const [textInput, setTextInput] = useState("");
+  // True when the text came from a saved Deckbuilder deck (shown in admin stats)
+  const [textFromBuilder, setTextFromBuilder] = useState(false);
   const [file, setFile] = useState(null);
 
   const [showReplaceWarning, setShowReplaceWarning] = useState(false);
@@ -189,11 +191,13 @@ const DeckListSubmit = () => {
     if (existing?.type === "text") {
       setMode("text");
       setTextInput(existing.text || "");
+      setTextFromBuilder(existing.source === "deckBuilder");
     } else if (existing?.type === "file") {
       setMode("file");
     } else {
       setMode("text");
       setTextInput("");
+      setTextFromBuilder(false);
     }
 
     const playerSnap = await getDocs(
@@ -260,11 +264,13 @@ const DeckListSubmit = () => {
     if (existing?.type === "text") {
       setMode("text");
       setTextInput(existing.text || "");
+      setTextFromBuilder(existing.source === "deckBuilder");
     } else if (existing?.type === "file") {
       setMode("file");
     } else {
       setMode("text");
       setTextInput("");
+      setTextFromBuilder(false);
     }
     setFromPicker(true);
     setPhase("form");
@@ -327,6 +333,7 @@ const DeckListSubmit = () => {
     }
 
     setTextInput(formatDeckList(cards));
+    setTextFromBuilder(true);
     setMode("text");
   };
 
@@ -361,7 +368,12 @@ const DeckListSubmit = () => {
         }
         await updateDoc(docRef, {
           deckListReceived: true,
-          deckList: { type: "text", text: textInput.trim(), uploadedAt: new Date() },
+          deckList: {
+            type: "text",
+            text: textInput.trim(),
+            source: textFromBuilder ? "deckBuilder" : "manual",
+            uploadedAt: new Date(),
+          },
         });
       } else {
         const filePath = `deckLists/${eventId}/${activePlayerId}/decklist`;
@@ -918,6 +930,7 @@ const DeckListSubmit = () => {
                 onClick={() => {
                   const cards = illegalConfirmDeck.cards || [];
                   setTextInput(formatDeckList(cards));
+                  setTextFromBuilder(true);
                   setMode("text");
                   setIllegalConfirmDeck(null);
                 }}

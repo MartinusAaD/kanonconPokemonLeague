@@ -13,8 +13,8 @@ import {
   query,
   where,
 } from "firebase/firestore";
-import { database, storage } from "../../firestoreConfig";
-import { ref, listAll, deleteObject } from "firebase/storage";
+import { database } from "../../firestoreConfig";
+import { EVENT_RETENTION_DAYS, softDeleteEvent } from "../../utils/eventDeletion";
 
 const DeleteButton = ({
   collectionName,
@@ -29,7 +29,9 @@ const DeleteButton = ({
   const [showConfirm, setShowConfirm] = useState(false);
 
   const confirmMessage = isDocument
-    ? itemName
+    ? collectionName === "events"
+      ? `Slette "${itemName ?? "eventet"}"? Eventet kan gjenopprettes under "Nylig slettet" i ${EVENT_RETENTION_DAYS} dager.`
+      : itemName
       ? `Er du sikker på at du vil slette "${itemName}"?`
       : "Er du sikker på at du vil slette denne?"
     : moveToRemoved
@@ -46,19 +48,11 @@ const DeleteButton = ({
 
     if (isDocument) {
       try {
-        await deleteDoc(doc(database, collectionName, id));
-
         if (collectionName === "events") {
-          try {
-            const folderRef = ref(storage, `deckLists/${id}`);
-            const { prefixes } = await listAll(folderRef);
-            for (const playerFolder of prefixes) {
-              const { items } = await listAll(playerFolder);
-              await Promise.all(items.map((item) => deleteObject(item)));
-            }
-          } catch (storageErr) {
-            console.error("Storage cleanup failed for event", id, storageErr);
-          }
+          // Events go to "Nylig slettet" and can be restored for 7 days
+          await softDeleteEvent(id);
+        } else {
+          await deleteDoc(doc(database, collectionName, id));
         }
 
         if (onDelete) onDelete();

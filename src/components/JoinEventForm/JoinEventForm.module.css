@@ -602,3 +602,34 @@ select:focus {
 .deckListLinkBtn:hover {
   background: #c1121f;
 }
+
+/* ── Contact info ─────────────────────────────────────────────── */
+.contactHint {
+  font-size: var(--font-size-xs);
+  color: rgba(26, 26, 26, 0.6);
+  margin: 0;
+}
+
+.contactMissingBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-small);
+  padding: var(--spacing-medium);
+  margin-top: var(--spacing-medium);
+  background: rgba(249, 180, 79, 0.15);
+  border-left: 4px solid var(--kanoncon-color-yellow);
+  border-radius: var(--border-radius-small);
+  color: var(--font-color-dark);
+  font-size: var(--font-size-base);
+  text-align: left;
+}
+
+.contactMissingBanner p {
+  margin: 0;
+}
+
+.contactMissingLink {
+  color: var(--kanoncon-primary-color);
+  font-weight: bold;
+  text-decoration: underline;
+}

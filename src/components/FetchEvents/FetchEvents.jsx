@@ -10,6 +10,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleCheck, faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
 import { getAuthContext } from "../../context/authContext";
 import LoadingTimeout from "../LoadingTimeout/LoadingTimeout";
+import { isEventDeleted } from "../../utils/eventDeletion";
 
 const LOADING_TIMEOUT_MS = 10000;
 
@@ -199,6 +200,9 @@ const EventList = memo(({ events, status, isAdmin, limit }) => {
 
   const filteredAndSorted = events
     .filter((item) => {
+      // Soft-deleted events only show up under "Nylig slettet"
+      if (isEventDeleted(item)) return false;
+
       const eventDateStr = item.eventData?.eventDate;
       const eventDate = parseDate(eventDateStr);
       if (!eventDate) return false;

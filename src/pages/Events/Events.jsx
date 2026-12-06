@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import FetchEvents from "../../components/FetchEvents/FetchEvents";
 import { getAuthContext } from "../../context/authContext";
 import SocialMedia from "../../components/SocialMedia/SocialMedia";
+import DeletedEvents from "../../components/DeletedEvents/DeletedEvents";
 
 const Events = () => {
   const navigate = useNavigate();
@@ -33,6 +34,9 @@ const Events = () => {
           <h1>Utgåtte Eventer</h1>
           <FetchEvents status="inactive" />
         </div>
+
+        {/* Soft-deleted events — admin only, restorable for 7 days */}
+        {isAdmin && <DeletedEvents />}
       </div>
     </div>
   );
