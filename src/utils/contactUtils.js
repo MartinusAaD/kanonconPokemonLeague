@@ -37,22 +37,6 @@ export const validateContact = ({ email, phoneNumber }) => {
   return errors;
 };
 
-/**
- * Split the old combined "Epost og/eller Mobil" text into its parts.
- * Whatever can't be recognised is left empty so the user is asked for it.
- */
-export const splitLegacyContact = (value) => {
-  const text = String(value ?? "");
-  const emailMatch = text.match(/[^\s@,;/]+@[^\s@,;/]+\.[^\s@,;/]+/);
-  const email = emailMatch ? emailMatch[0] : "";
-  const rest = email ? text.replace(email, " ") : text;
-  const phoneMatch = rest.match(/\+?\d[\d\s-]{6,}\d/);
-  const phoneNumber = phoneMatch && isValidPhone(phoneMatch[0])
-    ? normalizePhone(phoneMatch[0])
-    : "";
-  return { email, phoneNumber };
-};
-
 /** Create or overwrite the contact info for a player ID */
 export const saveContact = (playerId, { email, phoneNumber }) => {
   if (!playerId) return Promise.resolve();

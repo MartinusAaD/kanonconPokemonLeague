@@ -6,7 +6,6 @@ import {
   addDoc,
   collection,
   deleteDoc,
-  deleteField,
   doc,
   getDocs,
   getDoc,
@@ -61,8 +60,6 @@ const registerSinglePlayer = async (eventRef, playerData, maxPlayers) => {
       firstName,
       lastName,
       birthYear,
-      // Drop the old public "Epost og/eller Mobil" field if it is still there
-      emailPhoneNumber: deleteField(),
     });
   }
 

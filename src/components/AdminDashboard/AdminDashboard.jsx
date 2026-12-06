@@ -1,16 +1,14 @@
 import React, { useState } from "react";
 import styles from "./AdminDashboard.module.css";
 import AdminStats from "./AdminStats";
-import ContactMigration from "./ContactMigration";
 import AdminManager from "../AdminManager/AdminManager";
 
 const SECTIONS = [
   { key: "stats", label: "Statistikk" },
   { key: "professors", label: "Professorer" },
-  { key: "tools", label: "Verktøy" },
 ];
 
-/** Admin tab on My Profile: statistics, professor management and tools */
+/** Admin tab on My Profile: statistics and professor management */
 const AdminDashboard = ({ currentUid }) => {
   const [section, setSection] = useState("stats");
 
@@ -33,7 +31,6 @@ const AdminDashboard = ({ currentUid }) => {
 
       {section === "stats" && <AdminStats />}
       {section === "professors" && <AdminManager currentUid={currentUid} />}
-      {section === "tools" && <ContactMigration />}
     </div>
   );
 };

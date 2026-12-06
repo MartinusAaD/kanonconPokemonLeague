@@ -5,7 +5,6 @@ import Button from "../Button/Button";
 import {
   addDoc,
   collection,
-  deleteField,
   doc,
   getDocs,
   query,
@@ -18,7 +17,6 @@ import { useLocation, useParams } from "react-router-dom";
 import {
   getContact,
   saveContact,
-  splitLegacyContact,
   validateContact,
 } from "../../utils/contactUtils";
 
@@ -33,8 +31,6 @@ const EMPTY_FORM = {
 
 const PlayerForm = () => {
   const [formData, setFormData] = useState(EMPTY_FORM);
-  // The old free-text "Epost og/eller Mobil" value, shown as a hint while editing
-  const [legacyContact, setLegacyContact] = useState("");
   const [isInEditMode, setIsInEditMode] = useState(false);
   const [docId, setDocId] = useState(null);
   const [originalPlayerId, setOriginalPlayerId] = useState("");
@@ -75,23 +71,21 @@ const PlayerForm = () => {
         setDocId(snapshot.docs[0].id);
         setOriginalPlayerId(docData.playerId ?? "");
 
-        // Private contact record first; fall back to the old combined field
+        // Contact info lives in the private playerContacts collection
         let contact = null;
         try {
           contact = await getContact(docData.playerId);
         } catch (contactError) {
           console.warn("Could not load contact info:", contactError.message);
         }
-        const legacy = splitLegacyContact(docData.emailPhoneNumber);
-        setLegacyContact(docData.emailPhoneNumber ?? "");
 
         setFormData({
           playerId: docData.playerId ?? "",
           firstName: docData.firstName ?? "",
           lastName: docData.lastName ?? "",
           birthYear: docData.birthYear ?? "",
-          email: contact?.email || legacy.email,
-          phoneNumber: contact?.phoneNumber || legacy.phoneNumber,
+          email: contact?.email ?? "",
+          phoneNumber: contact?.phoneNumber ?? "",
         });
       } catch (error) {
         console.log(error.message);
@@ -200,13 +194,8 @@ const PlayerForm = () => {
 
         // Update the player document only after cascade succeeds
         const playersRef = doc(database, "players", docId);
-        await updateDoc(playersRef, {
-          ...playerFields,
-          // Contact info now lives in playerContacts — remove the public copy
-          emailPhoneNumber: deleteField(),
-        });
+        await updateDoc(playersRef, playerFields);
         if (hasContact) await saveContact(newPlayerId, formData);
-        setLegacyContact("");
 
         if (playerIdChanged) {
           setOriginalPlayerId(newPlayerId);
@@ -371,12 +360,6 @@ const PlayerForm = () => {
                 onChange={handleChange}
               />
               <p className={styles.errorMessage}>{validationErrors.phoneNumber}</p>
-              {legacyContact && (
-                <p className={styles.legacyHint}>
-                  Gammel kontaktinfo: «{legacyContact}». Sjekk feltene over og
-                  trykk Send Inn for å lagre den i det nye formatet.
-                </p>
-              )}
             </div>
 
             {/* Submit */}

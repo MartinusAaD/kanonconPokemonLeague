@@ -209,31 +209,17 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Tools ─────────────────────────────────────────────────────────── */
-.toolCard {
+/* ── Load error ────────────────────────────────────────────────────── */
+.errorBox {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: var(--spacing-medium);
-  padding: var(--spacing-large);
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(29, 66, 115, 0.12);
-  border-radius: var(--border-radius-small);
+  color: #dc3545;
+  font-weight: bold;
 }
 
-.toolTitle {
-  margin: 0;
-  font-size: var(--font-size-base);
-  color: var(--kanoncon-primary-color);
-}
-
-.toolText {
-  margin: 0;
-  font-size: var(--font-size-xs);
-  color: rgba(26, 26, 26, 0.7);
-}
-
-.toolButton {
-  align-self: flex-start;
+.retryButton {
   padding: var(--spacing-small) var(--spacing-large);
   border: none;
   border-radius: var(--border-radius-xs);
@@ -243,37 +229,6 @@
   cursor: pointer;
 }
 
-.toolButton:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.toolResult {
-  padding: var(--spacing-medium);
-  background: rgba(129, 171, 121, 0.1);
-  border: 1px solid rgba(129, 171, 121, 0.3);
-  border-radius: var(--border-radius-small);
-  font-size: var(--font-size-xs);
-  color: var(--font-color-dark);
-}
-
-.toolResult p {
-  margin: 0;
-}
-
-.toolError,
-.errorBox {
-  color: #dc3545;
-  font-weight: bold;
-}
-
-.errorBox {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-medium);
-}
-
 @media screen and (max-width: 480px) {
   .tileGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -281,9 +236,5 @@
 
   .tileValue {
     font-size: var(--font-size-large);
-  }
-
-  .toolCard {
-    padding: var(--spacing-medium);
   }
 }

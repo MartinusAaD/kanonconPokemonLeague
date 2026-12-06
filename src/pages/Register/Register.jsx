@@ -11,7 +11,6 @@ import { auth, database } from "../../firestoreConfig";
 import {
   addDoc,
   collection,
-  deleteField,
   doc,
   getDocs,
   query,
@@ -120,7 +119,6 @@ const Register = () => {
           firstName: formData.firstName.trim(),
           lastName: formData.lastName.trim(),
           birthYear: formData.birthYear.trim(),
-          emailPhoneNumber: deleteField(), // old public contact field
           claimedByUid: uid,
         });
       }

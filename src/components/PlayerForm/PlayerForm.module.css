@@ -217,11 +217,3 @@ select:focus {
     height: 44px;
   }
 }
-
-.legacyHint {
-  margin: var(--spacing-xs) 0 0;
-  font-size: var(--font-size-xs);
-  font-style: italic;
-  color: rgba(26, 26, 26, 0.65);
-  overflow-wrap: anywhere;
-}

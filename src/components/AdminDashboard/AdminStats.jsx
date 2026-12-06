@@ -93,7 +93,7 @@ const AdminStats = () => {
     return (
       <div className={styles.errorBox}>
         <p>{error || "Ingen data."}</p>
-        <button type="button" className={styles.toolButton} onClick={load}>
+        <button type="button" className={styles.retryButton} onClick={load}>
           Prøv igjen
         </button>
       </div>
