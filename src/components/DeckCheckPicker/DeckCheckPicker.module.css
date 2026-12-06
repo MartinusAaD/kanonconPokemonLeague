@@ -25,7 +25,7 @@
   50% {
     box-shadow:
       0 0 44px rgba(1, 142, 198, 0.75),
-      0 0 70px rgba(29, 66, 115, 0.25),
+      0 0 70px rgba(var(--rgb-heading), 0.25),
       0 4px 32px rgba(31, 38, 135, 0.18);
     border-color: rgba(1, 142, 198, 0.9);
   }
@@ -165,11 +165,11 @@
    Container
 ───────────────────────────────────────────────────────────────────────── */
 .container {
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(var(--rgb-surface), 0.55);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-radius: var(--border-radius-medium);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--color-glass-border);
   box-shadow: 0 8px 32px rgba(31, 38, 135, 0.1);
   padding: var(--spacing-large);
   display: flex;
@@ -218,7 +218,7 @@
 .title {
   font-size: var(--font-size-large);
   font-weight: 700;
-  color: var(--font-color-dark);
+  color: var(--color-text);
   margin: 0;
 }
 
@@ -244,7 +244,7 @@
 
 .emptyNote {
   font-size: var(--font-size-base);
-  color: rgba(0, 0, 0, 0.4);
+  color: rgba(var(--rgb-text), 0.4);
   text-align: center;
   padding: var(--spacing-large) 0;
   margin: 0;
@@ -264,7 +264,7 @@
 .controlsLabel {
   font-size: var(--font-size-base);
   font-weight: 600;
-  color: var(--font-color-dark);
+  color: var(--color-text);
   margin: 0;
   text-align: center;
 }
@@ -273,7 +273,7 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-large);
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(var(--rgb-surface), 0.7);
   border: 1px solid rgba(1, 142, 198, 0.2);
   border-radius: var(--border-radius-small);
   padding: var(--spacing-small) var(--spacing-xl);
@@ -323,7 +323,7 @@
 
 .arrivedNote {
   font-size: var(--font-size-xs);
-  color: rgba(0, 0, 0, 0.38);
+  color: rgba(var(--rgb-text), 0.38);
   margin: 0;
   text-align: center;
 }
@@ -389,8 +389,8 @@
     -45deg,
     transparent,
     transparent 18px,
-    rgba(255, 255, 255, 0.04) 18px,
-    rgba(255, 255, 255, 0.04) 36px
+    rgba(var(--rgb-surface), 0.04) 18px,
+    rgba(var(--rgb-surface), 0.04) 36px
   );
   pointer-events: none;
 }
@@ -399,7 +399,7 @@
   background: linear-gradient(
     135deg,
     rgba(1, 142, 198, 0.07),
-    rgba(29, 66, 115, 0.05)
+    rgba(var(--rgb-heading), 0.05)
   );
   animation: glowPulse 0.55s ease-in-out infinite;
 }
@@ -418,14 +418,14 @@
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(0, 0, 0, 0.38);
+  color: rgba(var(--rgb-text), 0.38);
   position: relative;
 }
 
 .spinName {
   font-size: 2rem;
   font-weight: 800;
-  color: var(--font-color-dark);
+  color: var(--color-text);
   line-height: 1.2;
   max-width: 100%;
   overflow: hidden;
@@ -454,7 +454,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.13);
+  background: rgba(var(--rgb-shade), 0.13);
   transition:
     background 0.3s ease,
     box-shadow 0.3s ease;
@@ -485,7 +485,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: rgba(0, 0, 0, 0.38);
+  color: rgba(var(--rgb-text), 0.38);
   margin: 0;
 }
 
@@ -502,7 +502,7 @@
   padding: var(--spacing-medium) var(--spacing-large);
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.85),
+    rgba(var(--rgb-surface), 0.85),
     rgba(129, 171, 121, 0.07)
   );
   border: 1px solid rgba(129, 171, 121, 0.28);
@@ -514,7 +514,7 @@
 .resultCardAbsent {
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.85),
+    rgba(var(--rgb-surface), 0.85),
     rgba(249, 180, 79, 0.08)
   );
   border-color: rgba(249, 180, 79, 0.4);
@@ -549,7 +549,7 @@
 .cardName {
   font-weight: 700;
   font-size: var(--font-size-base);
-  color: var(--font-color-dark);
+  color: var(--color-text);
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -558,7 +558,7 @@
 
 .cardId {
   font-size: var(--font-size-xs);
-  color: rgba(0, 0, 0, 0.38);
+  color: rgba(var(--rgb-text), 0.38);
   margin: 0;
 }
 
@@ -656,9 +656,9 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 2px solid rgba(0, 0, 0, 0.12);
+  border: 2px solid rgba(var(--rgb-shade), 0.12);
   background: transparent;
-  color: rgba(0, 0, 0, 0.2);
+  color: rgba(var(--rgb-shade), 0.2);
   cursor: pointer;
   font-size: var(--font-size-base);
   transition: all 0.18s ease;
@@ -690,7 +690,7 @@
 
 .resultCardDone .cardName {
   text-decoration: line-through;
-  color: rgba(0, 0, 0, 0.45);
+  color: rgba(var(--rgb-text), 0.45);
 }
 
 /* ── Decklist modal ── */
@@ -706,7 +706,7 @@
 }
 
 .modalDialog {
-  background: #fff;
+  background: var(--color-surface);
   border-radius: 12px;
   width: 100%;
   max-width: 640px;
@@ -722,7 +722,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.25rem;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  border-bottom: 1px solid rgba(var(--rgb-shade), 0.1);
 }
 
 .modalTitle {
@@ -736,13 +736,13 @@
   border: none;
   cursor: pointer;
   font-size: 1.1rem;
-  color: rgba(0, 0, 0, 0.45);
+  color: rgba(var(--rgb-text), 0.45);
   padding: 0.25rem;
   line-height: 1;
 }
 
 .modalClose:hover {
-  color: rgba(0, 0, 0, 0.8);
+  color: rgba(var(--rgb-text), 0.8);
 }
 
 .modalBody {
@@ -789,7 +789,7 @@
   border-radius: var(--border-radius-small);
   font-size: var(--font-size-base);
   font-weight: 600;
-  color: var(--font-color-dark);
+  color: var(--color-text);
   animation: doneFadeIn 0.5s ease both;
 }
 
@@ -816,9 +816,9 @@
   border-radius: var(--border-radius-xs);
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.06) 25%,
-    rgba(0, 0, 0, 0.12) 50%,
-    rgba(0, 0, 0, 0.06) 75%
+    rgba(var(--rgb-shade), 0.06) 25%,
+    rgba(var(--rgb-shade), 0.12) 50%,
+    rgba(var(--rgb-shade), 0.06) 75%
   );
   background-size: 1200px 100%;
   animation: shimmer 1.4s infinite linear;
@@ -841,7 +841,7 @@
   display: flex;
   align-items: center;
   gap: var(--spacing-large);
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(var(--rgb-surface), 0.7);
   border: 1px solid rgba(1, 142, 198, 0.2);
   border-radius: var(--border-radius-small);
   padding: var(--spacing-small) var(--spacing-xl);
@@ -853,9 +853,9 @@
   border-radius: 50%;
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.06) 25%,
-    rgba(0, 0, 0, 0.12) 50%,
-    rgba(0, 0, 0, 0.06) 75%
+    rgba(var(--rgb-shade), 0.06) 25%,
+    rgba(var(--rgb-shade), 0.12) 50%,
+    rgba(var(--rgb-shade), 0.06) 75%
   );
   background-size: 1200px 100%;
   animation: shimmer 1.4s infinite linear;

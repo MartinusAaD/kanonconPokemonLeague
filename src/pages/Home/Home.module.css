@@ -70,7 +70,7 @@
   gap: var(--spacing-large);
   padding: var(--spacing-xl);
   border-radius: var(--border-radius-medium);
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(var(--rgb-surface), 0.72);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(129, 171, 121, 0.22);
@@ -121,7 +121,7 @@
 
 .cardTitle {
   font-size: var(--font-size-large);
-  color: var(--kanoncon-primary-color);
+  color: var(--color-heading);
   margin: 0;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -143,7 +143,7 @@
 }
 
 .deckDescription {
-  color: rgba(26, 26, 26, 0.72);
+  color: rgba(var(--rgb-text), 0.72);
   line-height: 1.65;
   margin: 0;
   font-size: var(--font-size-base);
@@ -162,7 +162,7 @@
 }
 
 .socialDescription {
-  color: rgba(26, 26, 26, 0.72);
+  color: rgba(var(--rgb-text), 0.72);
   line-height: 1.65;
   margin: 0;
   font-size: var(--font-size-base);
@@ -249,7 +249,7 @@
 .professorName {
   margin: 0;
   font-weight: 700;
-  color: var(--kanoncon-primary-color);
+  color: var(--color-heading);
   font-size: var(--font-size-base);
 }
 

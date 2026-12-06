@@ -9,11 +9,17 @@ import {
   faUser,
   faLayerGroup,
 } from "@fortawesome/free-solid-svg-icons";
+import { faMoon as faMoonSolid } from "@fortawesome/free-solid-svg-icons";
+import { faMoon as faMoonOutline } from "@fortawesome/free-regular-svg-icons";
 import { getAuthContext } from "../../context/authContext";
+import { useTheme } from "../../hooks/useTheme";
+import { DARK_MODE_ENABLED } from "../../utils/theme";
 
 const Navbar = () => {
   const setActiveClass = ({ isActive }) => (isActive ? styles.active : "");
   const { user, isAdmin } = getAuthContext();
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === "dark";
 
   return (
     <div className={styles.navbarWrapper}>
@@ -83,6 +89,17 @@ const Navbar = () => {
         </ul>
 
         <div className={styles.profileContainer}>
+          {DARK_MODE_ENABLED && (
+            <button
+              type="button"
+              className={styles.themeToggle}
+              onClick={toggleTheme}
+              aria-label={isDark ? "Bytt til lyst tema" : "Bytt til mørkt tema"}
+              title={isDark ? "Lyst tema" : "Mørkt tema"}
+            >
+              <FontAwesomeIcon icon={isDark ? faMoonSolid : faMoonOutline} />
+            </button>
+          )}
           <NavLink
             to={user ? "/my-profile" : "/login"}
             className={setActiveClass}

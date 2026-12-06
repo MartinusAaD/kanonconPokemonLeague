@@ -27,9 +27,9 @@
   border-radius: var(--border-radius-xs);
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.06) 25%,
-    rgba(0, 0, 0, 0.12) 50%,
-    rgba(0, 0, 0, 0.06) 75%
+    rgba(var(--rgb-shade), 0.06) 25%,
+    rgba(var(--rgb-shade), 0.12) 50%,
+    rgba(var(--rgb-shade), 0.06) 75%
   );
   background-size: 1200px 100%;
   animation: shimmer 1.4s infinite linear;
@@ -93,13 +93,13 @@
 /* Info Display Styles */
 .infoSection {
   width: 100%;
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(var(--rgb-surface), 0.95);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-radius: var(--border-radius-medium);
   padding: var(--spacing-xl);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--color-glass-border);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-medium);
@@ -110,7 +110,7 @@
   justify-content: space-between;
   align-items: center;
   padding: var(--spacing-medium);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+  border-bottom: 1px solid rgba(var(--rgb-shade), 0.1);
   text-align: left;
 }
 
@@ -120,13 +120,13 @@
 
 .infoLabel {
   font-weight: bold;
-  color: var(--kanoncon-primary-color);
+  color: var(--color-heading);
   font-size: var(--font-size-base);
   min-width: 120px;
 }
 
 .infoValue {
-  color: var(--font-color-dark);
+  color: var(--color-text);
   font-size: var(--font-size-base);
   flex: 1;
   text-align: right;
@@ -186,18 +186,18 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-large);
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(var(--rgb-surface), 0.95);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-radius: var(--border-radius-medium);
   padding: var(--spacing-xl);
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--color-glass-border);
 }
 
 .formHeader {
   font-size: var(--font-size-xl);
-  color: var(--kanoncon-primary-color);
+  color: var(--color-heading);
   margin: 0;
   text-align: center;
 }
@@ -211,7 +211,7 @@
 
 .label {
   font-weight: bold;
-  color: var(--font-color-dark);
+  color: var(--color-text);
   font-size: var(--font-size-base);
 }
 
@@ -219,22 +219,22 @@
   width: 100%;
   padding: var(--spacing-medium);
   font-size: var(--font-size-base);
-  border: 2px solid rgba(29, 66, 115, 0.2);
+  border: 2px solid rgba(var(--rgb-heading), 0.2);
   border-radius: var(--border-radius-small);
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(var(--rgb-surface), 0.8);
   transition: all 0.3s ease;
-  color: var(--font-color-dark);
+  color: var(--color-text);
 }
 
 .input:focus {
   outline: none;
   border-color: var(--kanoncon-primary-color);
-  background: rgba(255, 255, 255, 1);
-  box-shadow: 0 0 0 3px rgba(29, 66, 115, 0.1);
+  background: rgba(var(--rgb-surface), 1);
+  box-shadow: 0 0 0 3px rgba(var(--rgb-heading), 0.1);
 }
 
 .input::placeholder {
-  color: rgba(26, 26, 26, 0.4);
+  color: rgba(var(--rgb-text), 0.4);
 }
 
 .errorMessage {
@@ -377,7 +377,7 @@
 
 .familySectionTitle {
   font-size: var(--font-size-large);
-  color: var(--kanoncon-primary-color);
+  color: var(--color-heading);
   margin: 0;
 }
 
@@ -401,7 +401,7 @@
 }
 
 .emptyFamilyText {
-  color: rgba(26, 26, 26, 0.5);
+  color: rgba(var(--rgb-text), 0.5);
   font-size: var(--font-size-base);
   text-align: center;
   padding: var(--spacing-large) 0;
@@ -420,8 +420,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(29, 66, 115, 0.12);
+  background: rgba(var(--rgb-surface), 0.95);
+  border: 1px solid rgba(var(--rgb-heading), 0.12);
   border-radius: var(--border-radius-small);
   padding: var(--spacing-medium) var(--spacing-large);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
@@ -439,13 +439,13 @@
 .familyMemberName {
   font-weight: bold;
   font-size: var(--font-size-base);
-  color: var(--font-color-dark);
+  color: var(--color-text);
   margin: 0;
 }
 
 .familyMemberDetails {
   font-size: var(--font-size-xs);
-  color: rgba(26, 26, 26, 0.6);
+  color: rgba(var(--rgb-text), 0.6);
   margin: 0;
 }
 
@@ -486,7 +486,7 @@
 
 .helperText {
   font-size: var(--font-size-xs);
-  color: rgba(26, 26, 26, 0.55);
+  color: rgba(var(--rgb-text), 0.55);
   margin: 0;
   font-style: italic;
 }
@@ -504,7 +504,7 @@
 .welcomeTitle {
   font-size: var(--font-size-large);
   font-weight: bold;
-  color: var(--font-color-dark);
+  color: var(--color-text);
   margin: 0;
   text-align: center;
   width: 100%;
@@ -514,7 +514,7 @@
 .tabBar {
   width: 100%;
   display: flex;
-  border-bottom: 2px solid rgba(0, 0, 0, 0.12);
+  border-bottom: 2px solid rgba(var(--rgb-shade), 0.12);
   gap: 0;
 }
 
@@ -532,7 +532,7 @@
   background: transparent;
   border: none;
   border-bottom: 3px solid transparent;
-  color: rgba(26, 26, 26, 0.5);
+  color: rgba(var(--rgb-text), 0.5);
   font-size: var(--font-size-base);
   font-weight: 600;
   cursor: pointer;
@@ -544,13 +544,13 @@
 }
 
 .tabButton:hover {
-  background: rgba(0, 0, 0, 0.04);
-  color: var(--font-color-dark);
+  background: rgba(var(--rgb-shade), 0.04);
+  color: var(--color-text);
 }
 
 .tabButtonActive {
   background: transparent;
-  color: var(--font-color-dark);
+  color: var(--color-text);
   border-bottom: 3px solid var(--kanoncon-color-green);
 }
 
@@ -648,7 +648,7 @@
   background: rgba(249, 180, 79, 0.15);
   border-left: 4px solid var(--kanoncon-color-yellow);
   border-radius: var(--border-radius-small);
-  color: var(--font-color-dark);
+  color: var(--color-text);
   font-size: var(--font-size-base);
   text-align: left;
 }

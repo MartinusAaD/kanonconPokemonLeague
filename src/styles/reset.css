@@ -17,5 +17,5 @@ a:visited {
 }
 
 svg {
-  color: var(--font-color-dark);
+  color: var(--color-text);
 }

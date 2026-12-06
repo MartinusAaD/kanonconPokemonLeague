@@ -85,6 +85,30 @@ a {
   flex: 15%;
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  gap: var(--spacing-small);
+}
+
+.themeToggle {
+  padding: 0.75rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.12);
+  border: none;
+  border-radius: var(--border-radius-small);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.themeToggle:hover {
+  background: rgba(255, 255, 255, 0.22);
+  transform: translateY(-2px);
+}
+
+.themeToggle svg {
+  height: var(--font-size-medium);
+  width: var(--font-size-medium);
+  color: var(--font-color-light);
 }
 
 .profileContainer a {

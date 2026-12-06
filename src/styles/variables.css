@@ -30,4 +30,105 @@
   --border-radius-small: 12px;
   --border-radius-medium: 24px;
   --border-radius-large: 32px;
+
+  /* ─── Theme tokens (light) ───────────────────────────────────────
+     Use these for anything that should change in dark mode.
+     The --rgb-* ones are "r, g, b" triplets so they can be used with
+     any opacity: rgba(var(--rgb-text), 0.7).
+     Brand colors above stay the same in both themes. */
+  color-scheme: light;
+
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --rgb-surface: 255, 255, 255; /* cards, glass panels, inputs */
+  --color-glass-border: rgba(255, 255, 255, 0.4);
+
+  --color-text: #1a1a1a;
+  --rgb-text: 26, 26, 26; /* muted text: rgba(var(--rgb-text), 0.6) */
+
+  --color-heading: #1d4273; /* primary color used as text */
+  --rgb-heading: 29, 66, 115;
+
+  --rgb-shade: 0, 0, 0; /* neutral tints: dividers, skeletons, tracks */
+
+  --color-text-success: #4f7a48;
+  --color-text-danger: #b8383a;
+  --color-warning-bg: #fff8e1;
+  --color-warning-text: #664d03;
+
+  /* Neutral scale (DeckBuilder-style pages) */
+  --color-bg-alt: #f5f5f5; /* grey page background */
+  --color-surface-muted: #f9f9f9;
+  --color-surface-sunken: #f0f0f0;
+  --color-surface-sunken-2: #e0e0e0;
+  --color-border: #ddd;
+  --color-border-subtle: #eee;
+  --color-border-strong: #ccc;
+  --color-border-hover: #aaa;
+
+  /* Pastel status tints: -1 lightest fill, -2/-3 stronger (hover/active) */
+  --tint-info-1: #f0f8fd;
+  --tint-info-2: #e8f4fd;
+  --tint-info-3: #deeaf8;
+  --tint-info-border: #90caf9;
+  --tint-info-text: #2a5fa3;
+  --tint-success-1: #eaf5e9;
+  --tint-success-2: #d5edcf;
+  --tint-success-text: #3a7d34;
+  --tint-danger-1: #fdecea;
+  --tint-warning-1: #fff3cd;
+  --tint-warning-border: #f0c040;
+  --tint-warning-text: #92600a;
+  --tint-purple-1: #ece4f8;
+  --tint-purple-text: #6238a8;
+}
+
+/* ─── Theme tokens (dark) ───────────────────────────────────────────
+   Screen only: printing always uses the light colours. */
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-bg: #11161d;
+    --color-surface: #1e2530;
+    --rgb-surface: 40, 49, 62; /* lighter than bg so glass panels lift off the page */
+    --color-glass-border: rgba(255, 255, 255, 0.1);
+
+    --color-text: #e6e8eb;
+    --rgb-text: 230, 232, 235;
+
+    --color-heading: #8ecbef;
+    --rgb-heading: 142, 203, 239;
+
+    --rgb-shade: 255, 255, 255;
+
+    --color-text-success: #a3cf9b;
+    --color-text-danger: #f08a8c;
+    --color-warning-bg: rgba(255, 193, 7, 0.12);
+    --color-warning-text: #ffd970;
+
+    --color-bg-alt: #11161d;
+    --color-surface-muted: #232b37;
+    --color-surface-sunken: #2a333f;
+    --color-surface-sunken-2: #343e4b;
+    --color-border: #374151;
+    --color-border-subtle: #2a323d;
+    --color-border-strong: #4b5563;
+    --color-border-hover: #6b7280;
+
+    --tint-info-1: rgba(1, 142, 198, 0.1);
+    --tint-info-2: rgba(1, 142, 198, 0.18);
+    --tint-info-3: rgba(1, 142, 198, 0.26);
+    --tint-info-border: rgba(1, 142, 198, 0.45);
+    --tint-info-text: #8ecbef;
+    --tint-success-1: rgba(129, 171, 121, 0.14);
+    --tint-success-2: rgba(129, 171, 121, 0.26);
+    --tint-success-text: #a3cf9b;
+    --tint-danger-1: rgba(223, 74, 76, 0.16);
+    --tint-warning-1: rgba(249, 180, 79, 0.14);
+    --tint-warning-border: rgba(249, 180, 79, 0.5);
+    --tint-warning-text: #ffc875;
+    --tint-purple-1: rgba(142, 95, 207, 0.2);
+    --tint-purple-text: #c7a8f0;
+  }
 }

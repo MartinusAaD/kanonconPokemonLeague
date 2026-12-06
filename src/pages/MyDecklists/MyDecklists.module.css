@@ -1,7 +1,7 @@
 .wrapper {
   min-height: 100vh;
   padding: var(--spacing-xl) var(--spacing-medium);
-  background: var(--background, #f5f5f5);
+  background: var(--color-bg-alt);
 }
 
 .container {
@@ -51,7 +51,7 @@
 
 /* Empty state */
 .emptyState {
-  background: #fff;
+  background: var(--color-surface);
   border-radius: var(--border-radius-small);
   padding: var(--spacing-xl) var(--spacing-xl);
   text-align: center;
@@ -59,7 +59,7 @@
 }
 
 .emptyText {
-  color: #888;
+  color: rgba(var(--rgb-text), 0.52);
   font-size: var(--font-size-base);
   margin: 0 0 var(--spacing-large);
 }
@@ -96,7 +96,7 @@
 
 /* Deck card */
 .deckCard {
-  background: #fff;
+  background: var(--color-surface);
   border-radius: var(--border-radius-small);
   padding: var(--spacing-medium) var(--spacing-large);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
@@ -128,12 +128,12 @@
   font-size: 1.1rem;
   font-weight: 700;
   margin: 0;
-  color: var(--font-color-dark);
+  color: var(--color-text);
 }
 
 .deckCardPlayer {
   font-size: 0.75rem;
-  color: #aaa;
+  color: rgba(var(--rgb-text), 0.37);
   font-family: monospace;
 }
 
@@ -152,12 +152,12 @@
 }
 
 .countBadgeGreen {
-  background: #eaf5e9;
-  color: #3a7d34;
+  background: var(--tint-success-1);
+  color: var(--tint-success-text);
 }
 
 .countBadgeRed {
-  background: #fdecea;
+  background: var(--tint-danger-1);
   color: var(--kanoncon-color-red);
 }
 
@@ -166,8 +166,8 @@
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #fff3cd;
-  color: #92600a;
+  background: var(--tint-warning-1);
+  color: var(--tint-warning-text);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -179,8 +179,8 @@
   font-weight: 600;
   padding: 3px 10px;
   border-radius: 999px;
-  background: #eaf5e9;
-  color: #3a7d34;
+  background: var(--tint-success-1);
+  color: var(--tint-success-text);
   display: flex;
   align-items: center;
   gap: 4px;
@@ -196,25 +196,25 @@
 
 .statPill {
   font-size: 0.75rem;
-  color: #666;
-  background: #f0f0f0;
+  color: rgba(var(--rgb-text), 0.67);
+  background: var(--color-surface-sunken);
   padding: 2px 8px;
   border-radius: 999px;
 }
 
 .statPillPokemon {
-  background: #deeaf8;
-  color: #2a5fa3;
+  background: var(--tint-info-3);
+  color: var(--tint-info-text);
 }
 
 .statPillTrainer {
-  background: #ece4f8;
-  color: #6238a8;
+  background: var(--tint-purple-1);
+  color: var(--tint-purple-text);
 }
 
 .statPillEnergy {
-  background: #fef0d0;
-  color: #8a5a00;
+  background: var(--tint-warning-1);
+  color: var(--tint-warning-text);
 }
 
 /* Footer */
@@ -229,7 +229,7 @@
 
 .updatedAt {
   font-size: 0.75rem;
-  color: #bbb;
+  color: rgba(var(--rgb-text), 0.3);
 }
 
 .deckCardActions {
@@ -244,10 +244,10 @@
   align-items: center;
   gap: 5px;
   padding: 8px 18px;
-  border: 1.5px solid #ddd;
+  border: 1.5px solid var(--color-border);
   border-radius: var(--border-radius-xs);
-  background: #fff;
-  color: var(--font-color-dark);
+  background: var(--color-surface);
+  color: var(--color-text);
   font-size: 0.8rem;
   cursor: pointer;
   white-space: nowrap;
@@ -261,14 +261,14 @@
 
 .actionBtnSuccess {
   border-color: var(--kanoncon-color-green);
-  color: #3a7d34;
-  background: #eaf5e9;
+  color: var(--tint-success-text);
+  background: var(--tint-success-1);
 }
 
 .actionBtnSuccess:hover {
-  border-color: #3a7d34;
-  color: #3a7d34;
-  background: #d5edcf;
+  border-color: var(--tint-success-text);
+  color: var(--tint-success-text);
+  background: var(--tint-success-2);
 }
 
 .actionBtnDanger:hover {
@@ -278,7 +278,7 @@
 
 /* Skeletons */
 .skeleton {
-  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background: linear-gradient(90deg, var(--color-surface-sunken) 25%, var(--color-surface-sunken-2) 50%, var(--color-surface-sunken) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.2s infinite;
   border-radius: var(--border-radius-xs);

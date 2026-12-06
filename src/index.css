@@ -1,3 +1,8 @@
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
 main {
   min-height: 100vh;
 }

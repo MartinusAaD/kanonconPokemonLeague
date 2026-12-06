@@ -8,7 +8,7 @@
 }
 
 .message {
-  color: rgba(26, 26, 26, 0.6);
+  color: rgba(var(--rgb-text), 0.6);
   line-height: 1.6;
 }
 

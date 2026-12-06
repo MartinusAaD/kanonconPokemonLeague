@@ -13,11 +13,11 @@
 
 .form {
   width: 100%;
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(var(--rgb-surface), 0.5);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--color-glass-border);
   border-radius: var(--border-radius-medium);
   padding: var(--spacing-xl);
   transition: all 0.3s ease;
@@ -35,7 +35,7 @@
 .legend {
   font-size: var(--font-size-medium);
   font-weight: bold;
-  color: var(--kanoncon-primary-color);
+  color: var(--color-heading);
   margin-bottom: var(--spacing-small);
 }
 
@@ -102,7 +102,7 @@
 
 .label {
   font-weight: bold;
-  color: var(--font-color-dark);
+  color: var(--color-text);
   font-size: var(--font-size-base);
 }
 
@@ -110,8 +110,8 @@
 .submitButton {
   padding: var(--spacing-small) var(--spacing-medium);
   border-radius: var(--border-radius-xs);
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  background-color: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(var(--rgb-shade), 0.2);
+  background-color: rgba(var(--rgb-surface), 0.9);
   font-size: var(--font-size-base);
   transition: all 0.3s ease;
 }
@@ -120,7 +120,7 @@
   outline: none;
   border-color: var(--kanoncon-color-blue);
   box-shadow: 0 0 0 3px rgba(1, 142, 198, 0.1);
-  background-color: rgba(255, 255, 255, 1);
+  background-color: rgba(var(--rgb-surface), 1);
 }
 
 .errorIcon {
@@ -174,18 +174,18 @@
   margin: 0;
   text-align: center;
   font-weight: 600;
-  color: var(--font-color-dark);
+  color: var(--color-text);
 }
 
 .contactHint {
   font-size: var(--font-size-xs);
-  color: rgba(26, 26, 26, 0.6);
+  color: rgba(var(--rgb-text), 0.6);
   margin: 0;
 }
 
 .deckListLinkBanner {
   width: 100%;
-  background: #fff8e1;
+  background: var(--color-warning-bg);
   border: 1.5px solid #ffc107;
   border-radius: 10px;
   padding: 1rem 1.25rem;
@@ -200,7 +200,7 @@
 .deckListLinkText {
   margin: 0;
   font-size: 0.95rem;
-  color: #664d03;
+  color: var(--color-warning-text);
 }
 
 .deckListLinkBtn {

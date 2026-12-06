@@ -24,13 +24,13 @@
 }
 
 .dialog {
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(var(--rgb-surface), 0.95);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-radius: var(--border-radius-medium);
   padding: var(--spacing-xl);
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(255, 255, 255, 0.5);
+  border: 1px solid var(--color-glass-border);
   max-width: 500px;
   width: 90%;
   animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -55,7 +55,7 @@
 
 .message {
   font-size: var(--font-size-medium);
-  color: var(--font-color-dark);
+  color: var(--color-text);
   text-align: center;
   margin: 0;
   line-height: 1.5;

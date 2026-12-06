@@ -5,6 +5,14 @@
     <link rel="icon" href="/icons/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kanoncon Pokemon League</title>
+    <script>
+      // Apply a saved dark theme before CSS paints, to avoid a light flash on reload.
+      try {
+        if (localStorage.getItem("theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
