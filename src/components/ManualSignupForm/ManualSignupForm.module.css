@@ -1,0 +1,249 @@
+.wrapper,
+.embeddedWrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.wrapper {
+  padding: var(--spacing-large) 0;
+}
+
+.form {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: var(--border-radius-medium);
+  padding: var(--spacing-xl);
+  transition: all 0.3s ease;
+}
+
+.form:hover {
+  box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.25);
+}
+
+.formEmbedded {
+  width: 100%;
+  padding-top: var(--spacing-medium);
+}
+
+.legend {
+  font-size: var(--font-size-medium);
+  font-weight: bold;
+  color: var(--kanoncon-primary-color);
+  margin-bottom: var(--spacing-small);
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-medium);
+  border: none;
+}
+
+.groupContainer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--spacing-small);
+}
+
+.searchBarContainer {
+  width: 100%;
+  display: flex;
+  gap: var(--spacing-small);
+}
+
+.searchBarContainer input {
+  flex-grow: 1;
+}
+
+.searchButton {
+  width: 40px;
+  height: 40px;
+  color: var(--font-color-light);
+  background: linear-gradient(
+    135deg,
+    var(--kanoncon-color-blue),
+    var(--kanoncon-primary-color)
+  );
+  border: none;
+  border-radius: var(--border-radius-xs);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 8px rgba(1, 142, 198, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.searchButton:hover {
+  background: linear-gradient(
+    135deg,
+    var(--kanoncon-primary-color),
+    var(--kanoncon-color-blue)
+  );
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(1, 142, 198, 0.5);
+}
+
+.searchButton:active {
+  transform: scale(0.95);
+}
+
+.searchButton svg {
+  color: var(--font-color-light);
+}
+
+.label {
+  font-weight: bold;
+  color: var(--font-color-dark);
+  font-size: var(--font-size-base);
+}
+
+.input,
+.submitButton {
+  padding: var(--spacing-small) var(--spacing-medium);
+  border-radius: var(--border-radius-xs);
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  background-color: rgba(255, 255, 255, 0.9);
+  font-size: var(--font-size-base);
+  transition: all 0.3s ease;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--kanoncon-color-blue);
+  box-shadow: 0 0 0 3px rgba(1, 142, 198, 0.1);
+  background-color: rgba(255, 255, 255, 1);
+}
+
+.errorIcon {
+  color: var(--color-error);
+  font-size: var(--font-size-base);
+}
+
+.errorMessage {
+  color: var(--color-error);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.submitButton {
+  width: 100%;
+  height: 48px;
+  color: var(--font-color-light);
+  font-weight: bold;
+  font-size: var(--font-size-base);
+  background: linear-gradient(135deg, var(--kanoncon-color-green), #6b9a63);
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(129, 171, 121, 0.3);
+  margin-top: var(--spacing-small);
+}
+
+.submitButton:hover:not(:disabled) {
+  background: linear-gradient(135deg, #6b9a63, var(--kanoncon-color-green));
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(129, 171, 121, 0.4);
+}
+
+.submitButton:active {
+  transform: translateY(0);
+}
+
+.submitButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.feedbackContainer {
+  padding: var(--spacing-medium);
+  background: rgba(1, 142, 198, 0.08);
+  border-radius: var(--border-radius-small);
+  border-left: 4px solid var(--kanoncon-color-blue);
+}
+
+.feedbackMessage {
+  margin: 0;
+  text-align: center;
+  font-weight: 600;
+  color: var(--font-color-dark);
+}
+
+.contactHint {
+  font-size: var(--font-size-xs);
+  color: rgba(26, 26, 26, 0.6);
+  margin: 0;
+}
+
+.deckListLinkBanner {
+  width: 100%;
+  background: #fff8e1;
+  border: 1.5px solid #ffc107;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1rem;
+  box-sizing: border-box;
+}
+
+.deckListLinkText {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #664d03;
+}
+
+.deckListLinkBtn {
+  white-space: nowrap;
+  padding: 0.55rem 1.1rem;
+  background: #e63946;
+  color: #fff;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.deckListLinkBtn:hover {
+  background: #c1121f;
+}
+
+@media screen and (max-width: 768px) {
+  .form {
+    padding: var(--spacing-large);
+  }
+
+  .fieldset {
+    gap: var(--spacing-small);
+  }
+}
+
+@media screen and (max-width: 575px) {
+  .form {
+    padding: var(--spacing-medium);
+  }
+
+  .wrapper {
+    padding: var(--spacing-medium) 0;
+  }
+
+  .submitButton {
+    height: 44px;
+  }
+
+  .deckListLinkBanner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

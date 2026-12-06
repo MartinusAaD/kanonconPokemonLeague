@@ -14,7 +14,8 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { useParams, useNavigate } from "react-router-dom";
-import JoinEventForm from "../../components/JoinEventForm/JoinEventForm";
+import ManualSignupForm from "../../components/ManualSignupForm/ManualSignupForm";
+import MyRegistrationPanel from "../../components/MyRegistrationPanel/MyRegistrationPanel";
 import Button from "../../components/Button/Button";
 import DeleteButton from "../../components/DeleteButton/DeleteButton";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -29,7 +30,7 @@ import PopUpMessage from "../../components/PopUpMessage/PopUpMessage";
 import AnnouncementBanner from "../../components/AnnouncementBanner/AnnouncementBanner";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import LoadingTimeout from "../../components/LoadingTimeout/LoadingTimeout";
-import useAccountPlayers from "../../hooks/useAccountPlayers";
+import { useAccountProfile } from "../../hooks/useAccountPlayers";
 import { withdrawFromEvent } from "../../utils/withdrawals";
 import {
   daysUntilPurge,
@@ -48,75 +49,50 @@ const chunkArray = (array, size) => {
   return result;
 };
 
-const DeckListEntry = ({ eventId, eventDate, navigate }) => {
-  const { user } = getAuthContext();
-  const [deckStatus, setDeckStatus] = useState({ submitted: 0, total: 0 });
-
-  const deadlinePassed = (() => {
-    if (!eventDate) return false;
-    const end = new Date(eventDate);
-    end.setHours(23, 59, 59, 999);
-    return new Date() > end;
-  })();
-
-  useEffect(() => {
-    if (!user) return;
-    const check = async () => {
-      try {
-        const userSnap = await getDoc(doc(database, "users", user.uid));
-        const userData = userSnap.exists() ? userSnap.data() : {};
-        const playerIds = [];
-        if (userData.playerId) playerIds.push(userData.playerId);
-        const familySnap = await getDocs(collection(database, "users", user.uid, "familyMembers"));
-        familySnap.forEach((d) => { if (d.data().playerId) playerIds.push(d.data().playerId); });
-        if (playerIds.length === 0) return;
-        let total = 0, submitted = 0;
-        for (const chunk of chunkArray(playerIds, 10)) {
-          const snap = await getDocs(query(
-            collection(database, "events", eventId, "activePlayersList"),
-            where("playerId", "in", chunk)
-          ));
-          snap.docs.forEach((d) => { total++; if (d.data().deckList) submitted++; });
-        }
-        setDeckStatus({ submitted, total });
-      } catch { /* silent */ }
-    };
-    check();
-  }, [user, eventId]);
-
-  if (deadlinePassed) return null;
-
-  const allSubmitted = deckStatus.total > 0 && deckStatus.submitted === deckStatus.total;
-  const someSubmitted = deckStatus.submitted > 0 && deckStatus.submitted < deckStatus.total;
-
-  const bannerClass = [
-    styles.deckListBanner,
-    allSubmitted ? styles.deckListBannerSubmitted : "",
-  ].filter(Boolean).join(" ");
-
-  return (
-    <div className={bannerClass}>
-      <span className={styles.deckListBannerLegend}>Gjelder påmeldte spillere</span>
-      <p className={styles.deckListBannerText}>
-        {deckStatus.submitted > 1 ? (
-          <><FontAwesomeIcon icon={faCircleCheck} className={styles.deckListCheckIcon} /> {deckStatus.submitted} av {deckStatus.total} Decklister er innlevert</>
-        ) : allSubmitted ? (
-          <><FontAwesomeIcon icon={faCircleCheck} className={styles.deckListCheckIcon} /> Decklisten er innlevert!</>
-        ) : someSubmitted ? (
-          <><FontAwesomeIcon icon={faCircleCheck} className={styles.deckListCheckIcon} /> {deckStatus.submitted} av {deckStatus.total} spillere har levert deckliste.</>
-        ) : (
-          "Dette eventet krever deckliste, denne må sendes inn før eventet starter."
+/**
+ * One player in the active / waitlist / removed lists. Guests only see the
+ * first name + last initial; `actions` holds withdraw / professor buttons.
+ */
+const PlayerRow = ({
+  player,
+  position,
+  className,
+  rowRef,
+  showFullName,
+  isOwn,
+  extra,
+  actions,
+}) => (
+  <li ref={rowRef} className={className}>
+    <div className={styles.playerCardContent}>
+      <div className={styles.positionBadge}>{position}</div>
+      <div className={styles.playerInfo}>
+        <p className={styles.playerName}>
+          {showFullName
+            ? `${player.firstName} ${player.lastName}`
+            : `${player.firstName} ${player.lastName?.charAt(0) ?? ""}.`}
+          {player.claimedByUid && (
+            <FontAwesomeIcon
+              icon={faCircleCheck}
+              className={styles.verifiedBadge}
+              title="Verifisert konto"
+            />
+          )}
+          {isOwn && <span className={styles.ownTag}>Din konto</span>}
+        </p>
+        {showFullName && (
+          <div className={styles.playerInfoContainer}>
+            <p className={styles.playerInfoId}>{player.playerId}</p>
+            <p className={styles.playerInfoDash}> - </p>
+            <p className={styles.playerInfoBirthYear}>{player.birthYear}</p>
+          </div>
         )}
-      </p>
-      <button
-        className={styles.deckListBannerBtn}
-        onClick={() => navigate(`/event/${eventId}/deck-list-submit`)}
-      >
-        {allSubmitted ? "Erstatt deckliste" : "Lever deckliste"}
-      </button>
+        {extra}
+      </div>
     </div>
-  );
-};
+    {actions}
+  </li>
+);
 
 const EventSpecific = () => {
   const { id } = useParams();
@@ -143,10 +119,11 @@ const EventSpecific = () => {
 
   const { user, isAdmin, loading } = getAuthContext();
   // Players on this account (self + family) — the ones the user may withdraw
-  const accountPlayers = useAccountPlayers(user);
-  const ownPlayerIds = new Set(accountPlayers.map((p) => p.playerId));
+  const accountProfile = useAccountProfile(user);
+  const ownPlayerIds = new Set(
+    accountProfile.players.filter((p) => p.playerId).map((p) => p.playerId),
+  );
   const [withdrawingId, setWithdrawingId] = useState(null);
-  const DECK_LIST_EVENT_TYPES = ["leagueChallenge", "leagueCup"];
   const NO_SIGNUP_EVENT_TYPES = ["casual", "casualTrade", "tradeDay"];
   const REGULAR_TIME_EVENT_TYPES = ["casual", "casualTrade", "tradeDay"];
   const REGISTRATION_TIME_EVENT_TYPES = [
@@ -261,8 +238,11 @@ const EventSpecific = () => {
         .sort((a, b) => a.joinedAt - b.joinedAt)
         .map((p) => {
           const fp = fullPlayers.find((f) => f.playerId === p.playerId);
-          // Keep who removed the player (only set in removedPlayers)
-          return fp ? { ...fp, removedBy: p.removedBy ?? null } : null;
+          // Keep who removed the player (only set in removedPlayers) and
+          // whether a deck list is handed in (only set in activePlayersList)
+          return fp
+            ? { ...fp, removedBy: p.removedBy ?? null, hasDeckList: p.hasDeckList }
+            : null;
         })
         .filter(Boolean);
     };
@@ -291,6 +271,7 @@ const EventSpecific = () => {
                   playerId: data.playerId,
                   joinedAt,
                   removedBy: data.removedBy,
+                  hasDeckList: Boolean(data.deckList),
                 });
               }
             });
@@ -484,13 +465,11 @@ const EventSpecific = () => {
   };
 
   // ── Withdrawing yourself / a family member ──────────────────────────────
+  const isClosed = !isEventActive || isDeleted;
+
   // Professors use their own remove button instead
   const canWithdraw = (player) =>
-    Boolean(user) &&
-    !isAdmin &&
-    isEventActive &&
-    !isDeleted &&
-    ownPlayerIds.has(player.playerId);
+    Boolean(user) && !isAdmin && !isClosed && ownPlayerIds.has(player.playerId);
 
   const handleWithdraw = async (player) => {
     closeConfirmDialog();
@@ -506,23 +485,40 @@ const EventSpecific = () => {
     }
   };
 
+  // Used by both "Min påmelding" and the small button in the lists
+  const requestWithdraw = (player) =>
+    setConfirmDialog({
+      isOpen: true,
+      message: `Vil du melde ${player.firstName} ${player.lastName} av dette eventet?`,
+      onConfirm: () => handleWithdraw(player),
+    });
+
   const renderWithdrawButton = (player) =>
     canWithdraw(player) && (
       <button
         type="button"
-        className={styles.withdrawButton}
+        className={styles.withdrawButtonQuiet}
         disabled={withdrawingId === player.playerId}
-        onClick={() =>
-          setConfirmDialog({
-            isOpen: true,
-            message: `Vil du melde ${player.firstName} ${player.lastName} av dette eventet?`,
-            onConfirm: () => handleWithdraw(player),
-          })
-        }
+        onClick={() => requestWithdraw(player)}
       >
         {withdrawingId === player.playerId ? "Melder av..." : "Meld av"}
       </button>
     );
+
+  const renderProfessorButtons = (player, { moveButton, moveToRemoved }) => (
+    <div className={styles.buttonContainer}>
+      {moveButton}
+      <EditButton id={player.playerId} documentType={"PLAYER"} />
+      <DeleteButton
+        collectionName={"events"}
+        id={id}
+        playerData={player.playerId}
+        playerName={`${player.firstName} ${player.lastName}`}
+        isDocument={false}
+        moveToRemoved={moveToRemoved}
+      />
+    </div>
+  );
 
   if (loading) return null;
 
@@ -579,11 +575,14 @@ const EventSpecific = () => {
     );
   }
 
+  const maxPlayerCount = Number(eventData?.eventData?.maxPlayerCount) || 0;
+  const timeInfo = fixTimeInfo(eventData?.eventData);
+
   return (
     <div className={styles.eventWrapper}>
       <div className={styles.eventContainer}>
         <h1 className={`${styles.header} ${styles.fadeIn}`}>
-          {isEventActive && !isDeleted ? "Event Påmelding" : "Påmelding er stengt"}
+          {isClosed ? "Påmelding er stengt" : "Event Påmelding"}
         </h1>
 
         {eventData && (!isDeleted || isAdmin) ? (
@@ -607,23 +606,33 @@ const EventSpecific = () => {
                 </Button>
               </div>
             )}
-            <div
-              className={`${styles.eventInfoContainer} ${styles.fadeInDelay1}`}
-            >
+
+            {/* ── 1. Event info ── */}
+            <div className={`${styles.eventInfoContainer} ${styles.fadeInDelay1}`}>
               <h2 className={styles.eventTitle}>
                 {eventData.eventData?.eventTitle}
               </h2>
-              <p>{fixEventTypeName(eventData.eventData?.typeOfEvent)}</p>
+              <p className={styles.eventType}>
+                {fixEventTypeName(eventData.eventData?.typeOfEvent)}
+              </p>
               <p>{fixDateInTitle(eventData.eventData?.eventDate)}</p>
-              {fixTimeInfo(eventData.eventData) && (
-                <p>{fixTimeInfo(eventData.eventData)}</p>
+              {timeInfo && <p>{timeInfo}</p>}
+              {!isNoSignupEvent && (
+                <p className={styles.eventCapacity}>
+                  {activePlayers.length}/{maxPlayerCount} plasser tatt
+                  {waitListPlayers.length > 0 &&
+                    ` · ${waitListPlayers.length} på venteliste`}
+                </p>
               )}
+            </div>
 
-              {isAdmin && (
-                <div className={styles.adminActionsContainer}>
-                  <p className={styles.shortUrlLabel}>Del lenke til eventet:</p>
-                  {shortUrl ? (
-                    <div className={styles.linkButtonWrapper}>
+            {/* ── 2. Professor tools ── */}
+            {isAdmin && (
+              <section className={`${styles.professorBar} ${styles.fadeInDelay1}`}>
+                <span className={styles.professorBarLabel}>Professor</span>
+                <div className={styles.professorBarActions}>
+                  <div className={styles.linkButtonWrapper}>
+                    {shortUrl ? (
                       <div
                         className={styles.shortUrlDisplay}
                         onClick={handleGenerateShortUrl}
@@ -631,31 +640,21 @@ const EventSpecific = () => {
                       >
                         {shortUrl}
                       </div>
-                      {linkNotification && (
-                        <div className={styles.linkNotificationBubble}>
-                          {linkNotification}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className={styles.linkButtonWrapper}>
+                    ) : (
                       <Button
                         className={styles.shortenLinkButton}
                         onClick={handleGenerateShortUrl}
                         disabled={isGenerating}
                       >
-                        {isGenerating
-                          ? "Lager kort lenke..."
-                          : "Lag kort lenke"}
+                        {isGenerating ? "Lager kort lenke..." : "Lag kort lenke"}
                       </Button>
-                      {linkNotification && (
-                        <div className={styles.linkNotificationBubble}>
-                          {linkNotification}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  <div className={styles.attendanceDivider} />
+                    )}
+                    {linkNotification && (
+                      <div className={styles.linkNotificationBubble}>
+                        {linkNotification}
+                      </div>
+                    )}
+                  </div>
                   <Button
                     className={styles.attendanceButton}
                     onClick={() => navigate(`/event/${id}/attendance`)}
@@ -663,373 +662,237 @@ const EventSpecific = () => {
                     Oppmøteregistrering
                   </Button>
                 </div>
-              )}
-            </div>
+              </section>
+            )}
 
+            {/* ── 3. Sign up / my registration ── */}
             <div className={styles.fadeInDelay1}>
-              {DECK_LIST_EVENT_TYPES.includes(eventData.eventData?.typeOfEvent) && !isDeleted && (
-                <DeckListEntry
+              {isNoSignupEvent ? (
+                <section className={styles.errorInfoContainer}>
+                  <span className={styles.errorInfo}>
+                    Dette er eit event uten påmelding – alle er velkomne til å
+                    møte opp!
+                  </span>
+                </section>
+              ) : user ? (
+                <MyRegistrationPanel
                   eventId={id}
-                  eventDate={eventData.eventData?.eventDate}
-                  navigate={navigate}
-                />
-              )}
-
-              {isNoSignupEvent && (
-                <section className={styles.errorInfoContainer}>
-                  <span className={styles.errorInfo}>
-                    Dette er eit event uten påmelding – alle er
-                    velkomne til å møte opp!
-                  </span>
-                </section>
-              )}
-
-              {!isNoSignupEvent && isEventActive && !isDeleted && (
-                <JoinEventForm
-                  id={id}
                   eventData={eventData}
-                  setShowPopUpMessage={setShowPopUpMessage}
+                  activePlayers={activePlayers}
+                  waitListPlayers={waitListPlayers}
+                  accountProfile={accountProfile}
+                  readOnly={isClosed}
+                  onWithdraw={requestWithdraw}
+                  withdrawingId={withdrawingId}
                   setPopUpMessage={setPopUpMessage}
+                  setShowPopUpMessage={setShowPopUpMessage}
                 />
-              )}
-
-              {!isNoSignupEvent && (
-                <section className={styles.errorInfoContainer}>
-                  <span className={styles.errorInfo}>
-                    Om du har problemer med påmeldingen, venligst gi beskjed til
-                    en av Kanoncons Professorer, eller send epost til "
-                    <a
-                      href="mailTo:kanonconpokemonleague@gmail.com"
-                      className={styles.emailLink}
-                    >
-                      Kanonconpokemonleague@gmail.com
-                    </a>
-                    ", så skal vi ordne det!
-                  </span>
-                </section>
+              ) : (
+                !isClosed && (
+                  <ManualSignupForm
+                    eventId={id}
+                    eventData={eventData}
+                    setShowPopUpMessage={setShowPopUpMessage}
+                    setPopUpMessage={setPopUpMessage}
+                  />
+                )
               )}
             </div>
 
+            {/* ── 4. Player lists ── */}
             {!isNoSignupEvent && (
-            <div
-              className={`${styles.playerRoosterWrapper} ${styles.fadeInDelay2}`}
-            >
-              {/* Active Players */}
-              <div className={styles.playerRoosterContainer}>
-                <div className={styles.sectionHeader}>
-                  <h1 className={styles.playerRoosterHeading}>
-                    Aktive Spillere ({activePlayers.length}/
-                    {eventData.eventData?.maxPlayerCount || 0})
-                  </h1>
-                  <div className={styles.progressBarContainer}>
-                    <div
-                      className={styles.progressBar}
-                      style={{
-                        width: `${(activePlayers.length / (eventData.eventData?.maxPlayerCount || 1)) * 100}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-                <ul className={styles.list}>
-                  {activePlayers.length > 0 ? (
-                    activePlayers.map((player, index) => (
-                      <li
-                        key={player.playerId}
-                        ref={playerRef}
-                        className={styles.playerRoosterListElementActive}
-                      >
-                        <div className={styles.playerCardContent}>
-                          <div className={styles.positionBadge}>
-                            {index + 1}
-                          </div>
-                          {user ? (
-                            <div className={styles.playerInfo}>
-                              <p className={styles.playerName}>
-                                {player.firstName} {player.lastName}
-                                {player.claimedByUid && (
-                                  <FontAwesomeIcon
-                                    icon={faCircleCheck}
-                                    className={styles.verifiedBadge}
-                                    title="Verifisert konto"
-                                  />
-                                )}
-                              </p>
-                              <div className={styles.playerInfoContainer}>
-                                <p className={styles.playerInfoId}>
-                                  {player.playerId}
-                                </p>
-                                <p className={styles.playerInfoDash}> - </p>
-                                <p className={styles.playerInfoBirthYear}>
-                                  {player.birthYear}
-                                </p>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className={styles.playerInfo}>
-                              <p className={styles.playerName}>
-                                {player.firstName}{" "}
-                                {`${player.lastName.charAt(0)}.`}
-                                {player.claimedByUid && (
-                                  <FontAwesomeIcon
-                                    icon={faCircleCheck}
-                                    className={styles.verifiedBadge}
-                                    title="Verifisert konto"
-                                  />
-                                )}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-
-                        {renderWithdrawButton(player)}
-
-                        {isAdmin && (
-                          <div className={styles.buttonContainer}>
-                            <Button
-                              className={styles.featureButton}
-                              onClick={() =>
-                                setConfirmDialog({
-                                  isOpen: true,
-                                  message: `Flytt ${player.firstName} ${player.lastName} til ventelisten?`,
-                                  onConfirm: () => {
-                                    closeConfirmDialog();
-                                    handleMoveToWaitlist(player.playerId);
-                                  },
-                                })
-                              }
-                            >
-                              <FontAwesomeIcon icon={faArrowDown} />
-                            </Button>
-                            <EditButton
-                              id={player.playerId}
-                              documentType={"PLAYER"}
-                            />
-                            <DeleteButton
-                              collectionName={"events"}
-                              id={id}
-                              playerData={player.playerId}
-                              playerName={`${player.firstName} ${player.lastName}`}
-                              isDocument={false}
-                              moveToRemoved={true}
-                            />
-                          </div>
-                        )}
-                      </li>
-                    ))
-                  ) : (
-                    <li
-                      ref={playerRef}
-                      className={styles.playerRoosterListElementActive}
-                    >
-                      Ingen spillere er påmeldt enda
-                    </li>
-                  )}
-                </ul>
-              </div>
-
-              {/* Waiting List */}
-              <div className={styles.playerRoosterContainer}>
-                <div className={styles.sectionHeader}>
-                  <h1 className={styles.playerRoosterHeading}>Venteliste</h1>
-                  {waitListPlayers.length > 0 && (
-                    <p className={styles.waitlistCount}>
-                      {waitListPlayers.length}{" "}
-                      {waitListPlayers.length === 1 ? "spiller" : "spillere"}{" "}
-                      venter
-                    </p>
-                  )}
-                </div>
-                <ul className={styles.list}>
-                  {waitListPlayers.length > 0 ? (
-                    waitListPlayers.map((player, index) => (
-                      <li
-                        key={player.playerId}
-                        ref={playerRef}
-                        className={styles.playerRoosterListElementWaitList}
-                      >
-                        <div className={styles.playerCardContent}>
-                          <div className={styles.positionBadge}>
-                            {activePlayers.length + index + 1}
-                          </div>
-                          {user ? (
-                            <div className={styles.playerInfo}>
-                              <p className={styles.playerName}>
-                                {player.firstName} {player.lastName}
-                                {player.claimedByUid && (
-                                  <FontAwesomeIcon
-                                    icon={faCircleCheck}
-                                    className={styles.verifiedBadge}
-                                    title="Verifisert konto"
-                                  />
-                                )}
-                              </p>
-                              <div className={styles.playerInfoContainer}>
-                                <p className={styles.playerInfoId}>
-                                  {player.playerId}
-                                </p>
-                                <p className={styles.playerInfoDash}> - </p>
-                                <p className={styles.playerInfoBirthYear}>
-                                  {player.birthYear}
-                                </p>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className={styles.playerInfo}>
-                              <p className={styles.playerName}>
-                                {player.firstName}{" "}
-                                {`${player.lastName.charAt(0)}.`}
-                                {player.claimedByUid && (
-                                  <FontAwesomeIcon
-                                    icon={faCircleCheck}
-                                    className={styles.verifiedBadge}
-                                    title="Verifisert konto"
-                                  />
-                                )}
-                              </p>
-                            </div>
-                          )}
-                        </div>
-
-                        {renderWithdrawButton(player)}
-
-                        {isAdmin && (
-                          <div className={styles.buttonContainer}>
-                            <Button
-                              className={styles.featureButton}
-                              onClick={() =>
-                                setConfirmDialog({
-                                  isOpen: true,
-                                  message: `Flytt ${player.firstName} ${player.lastName} til den aktive listen?`,
-                                  onConfirm: () => {
-                                    closeConfirmDialog();
-                                    handleMoveToActive(player.playerId);
-                                  },
-                                })
-                              }
-                            >
-                              <FontAwesomeIcon icon={faArrowUp} />
-                            </Button>
-
-                            {fullEventMessage === player.playerId && (
-                              <div className={styles.notificationBubble}>
-                                Eventet er fullt
-                              </div>
-                            )}
-
-                            <EditButton
-                              id={player.playerId}
-                              documentType={"PLAYER"}
-                            />
-                            <DeleteButton
-                              collectionName={"events"}
-                              id={id}
-                              playerData={player.playerId}
-                              playerName={`${player.firstName} ${player.lastName}`}
-                              isDocument={false}
-                              moveToRemoved={true}
-                            />
-                          </div>
-                        )}
-                      </li>
-                    ))
-                  ) : (
-                    <li
-                      ref={playerRef}
-                      className={styles.playerRoosterListElementWaitList}
-                    >
-                      Ingen spillere i ventelisten
-                    </li>
-                  )}
-                </ul>
-              </div>
-
-              {/* Removed Players — admin only */}
-              {isAdmin && (
+              <div className={`${styles.playerRoosterWrapper} ${styles.fadeInDelay2}`}>
+                {/* Active Players */}
                 <div className={styles.playerRoosterContainer}>
                   <div className={styles.sectionHeader}>
-                    <h1 className={styles.playerRoosterHeading}>
-                      Avmeldte Spillere
-                    </h1>
-                    {removedPlayers.length > 0 && (
-                      <p className={styles.removedCount}>
-                        {removedPlayers.length}{" "}
-                        {removedPlayers.length === 1 ? "spiller" : "spillere"}{" "}
-                        avmeldt
-                      </p>
-                    )}
+                    <h2 className={styles.playerRoosterHeading}>
+                      Aktive Spillere ({activePlayers.length}/{maxPlayerCount})
+                    </h2>
+                    <div className={styles.progressBarContainer}>
+                      <div
+                        className={styles.progressBar}
+                        style={{
+                          width: `${Math.min(100, (activePlayers.length / (maxPlayerCount || 1)) * 100)}%`,
+                        }}
+                      />
+                    </div>
                   </div>
                   <ul className={styles.list}>
-                    {removedPlayers.length > 0 ? (
-                      removedPlayers.map((player, index) => (
-                        <li
+                    {activePlayers.length > 0 ? (
+                      activePlayers.map((player, index) => (
+                        <PlayerRow
                           key={player.playerId}
-                          ref={playerRef}
-                          className={styles.playerRoosterListElementRemoved}
-                        >
-                          <div className={styles.playerCardContent}>
-                            <div className={styles.positionBadge}>
-                              {index + 1}
-                            </div>
-                            <div className={styles.playerInfo}>
-                              <p className={styles.playerName}>
-                                {player.firstName} {player.lastName}
-                                {player.claimedByUid && (
-                                  <FontAwesomeIcon
-                                    icon={faCircleCheck}
-                                    className={styles.verifiedBadge}
-                                    title="Verifisert konto"
-                                  />
-                                )}
-                              </p>
-                              <div className={styles.playerInfoContainer}>
-                                <p className={styles.playerInfoId}>
-                                  {player.playerId}
-                                </p>
-                                <p className={styles.playerInfoDash}> - </p>
-                                <p className={styles.playerInfoBirthYear}>
-                                  {player.birthYear}
-                                </p>
-                              </div>
-                              {player.removedBy === "self" && (
-                                <span className={styles.removedByTag}>
-                                  Meldte seg av selv
-                                </span>
-                              )}
-                              {player.removedBy === "admin" && (
-                                <span className={styles.removedByTag}>
-                                  Avmeldt av professor
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                          <div className={styles.buttonContainer}>
-                            <EditButton
-                              id={player.playerId}
-                              documentType={"PLAYER"}
-                            />
-                            <DeleteButton
-                              collectionName={"events"}
-                              id={id}
-                              playerData={player.playerId}
-                              playerName={`${player.firstName} ${player.lastName}`}
-                              isDocument={false}
-                              moveToRemoved={false}
-                            />
-                          </div>
-                        </li>
+                          player={player}
+                          position={index + 1}
+                          rowRef={playerRef}
+                          className={styles.playerRoosterListElementActive}
+                          showFullName={Boolean(user)}
+                          isOwn={ownPlayerIds.has(player.playerId)}
+                          actions={
+                            <>
+                              {renderWithdrawButton(player)}
+                              {isAdmin &&
+                                renderProfessorButtons(player, {
+                                  moveToRemoved: true,
+                                  moveButton: (
+                                    <Button
+                                      className={styles.featureButton}
+                                      ariaLabel="Flytt til ventelisten"
+                                      onClick={() =>
+                                        setConfirmDialog({
+                                          isOpen: true,
+                                          message: `Flytt ${player.firstName} ${player.lastName} til ventelisten?`,
+                                          onConfirm: () => {
+                                            closeConfirmDialog();
+                                            handleMoveToWaitlist(player.playerId);
+                                          },
+                                        })
+                                      }
+                                    >
+                                      <FontAwesomeIcon icon={faArrowDown} />
+                                    </Button>
+                                  ),
+                                })}
+                            </>
+                          }
+                        />
                       ))
                     ) : (
-                      <li
-                        ref={playerRef}
-                        className={styles.playerRoosterListElementRemoved}
-                      >
-                        Ingen spillere er fjernet
+                      <li ref={playerRef} className={styles.playerRoosterListElementActive}>
+                        Ingen spillere er påmeldt enda
                       </li>
                     )}
                   </ul>
                 </div>
-              )}
-            </div>
+
+                {/* Waiting List */}
+                <div className={styles.playerRoosterContainer}>
+                  <div className={styles.sectionHeader}>
+                    <h2 className={styles.playerRoosterHeading}>Venteliste</h2>
+                    {waitListPlayers.length > 0 && (
+                      <p className={styles.waitlistCount}>
+                        {waitListPlayers.length}{" "}
+                        {waitListPlayers.length === 1 ? "spiller" : "spillere"}{" "}
+                        venter
+                      </p>
+                    )}
+                  </div>
+                  <ul className={styles.list}>
+                    {waitListPlayers.length > 0 ? (
+                      waitListPlayers.map((player, index) => (
+                        <PlayerRow
+                          key={player.playerId}
+                          player={player}
+                          position={activePlayers.length + index + 1}
+                          rowRef={playerRef}
+                          className={styles.playerRoosterListElementWaitList}
+                          showFullName={Boolean(user)}
+                          isOwn={ownPlayerIds.has(player.playerId)}
+                          actions={
+                            <>
+                              {renderWithdrawButton(player)}
+                              {isAdmin &&
+                                renderProfessorButtons(player, {
+                                  moveToRemoved: true,
+                                  moveButton: (
+                                    <>
+                                      <Button
+                                        className={styles.featureButton}
+                                        ariaLabel="Flytt til aktiv liste"
+                                        onClick={() =>
+                                          setConfirmDialog({
+                                            isOpen: true,
+                                            message: `Flytt ${player.firstName} ${player.lastName} til den aktive listen?`,
+                                            onConfirm: () => {
+                                              closeConfirmDialog();
+                                              handleMoveToActive(player.playerId);
+                                            },
+                                          })
+                                        }
+                                      >
+                                        <FontAwesomeIcon icon={faArrowUp} />
+                                      </Button>
+                                      {fullEventMessage === player.playerId && (
+                                        <div className={styles.notificationBubble}>
+                                          Eventet er fullt
+                                        </div>
+                                      )}
+                                    </>
+                                  ),
+                                })}
+                            </>
+                          }
+                        />
+                      ))
+                    ) : (
+                      <li ref={playerRef} className={styles.playerRoosterListElementWaitList}>
+                        Ingen spillere i ventelisten
+                      </li>
+                    )}
+                  </ul>
+                </div>
+
+                {/* Removed Players — admin only */}
+                {isAdmin && (
+                  <div className={styles.playerRoosterContainer}>
+                    <div className={styles.sectionHeader}>
+                      <h2 className={styles.playerRoosterHeading}>Avmeldte Spillere</h2>
+                      {removedPlayers.length > 0 && (
+                        <p className={styles.removedCount}>
+                          {removedPlayers.length}{" "}
+                          {removedPlayers.length === 1 ? "spiller" : "spillere"}{" "}
+                          avmeldt
+                        </p>
+                      )}
+                    </div>
+                    <ul className={styles.list}>
+                      {removedPlayers.length > 0 ? (
+                        removedPlayers.map((player, index) => (
+                          <PlayerRow
+                            key={player.playerId}
+                            player={player}
+                            position={index + 1}
+                            rowRef={playerRef}
+                            className={styles.playerRoosterListElementRemoved}
+                            showFullName
+                            extra={
+                              player.removedBy && (
+                                <span className={styles.removedByTag}>
+                                  {player.removedBy === "self"
+                                    ? "Meldte seg av selv"
+                                    : "Avmeldt av professor"}
+                                </span>
+                              )
+                            }
+                            actions={renderProfessorButtons(player, {
+                              moveToRemoved: false,
+                            })}
+                          />
+                        ))
+                      ) : (
+                        <li ref={playerRef} className={styles.playerRoosterListElementRemoved}>
+                          Ingen spillere er fjernet
+                        </li>
+                      )}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── 5. Help ── */}
+            {!isNoSignupEvent && (
+              <p className={styles.helpFooter}>
+                Problemer med påmeldingen? Si ifra til en av Kanoncons
+                Professorer, eller send en e-post til{" "}
+                <a
+                  href="mailto:kanonconpokemonleague@gmail.com"
+                  className={styles.emailLink}
+                >
+                  kanonconpokemonleague@gmail.com
+                </a>
+                , så ordner vi det!
+              </p>
             )}
           </>
         ) : (

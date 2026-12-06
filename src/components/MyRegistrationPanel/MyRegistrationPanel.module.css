@@ -1,0 +1,425 @@
+.panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-medium);
+  margin-top: var(--spacing-large);
+  padding: var(--spacing-xl);
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: var(--border-radius-medium);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+  text-align: left;
+}
+
+.panelHeader {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: var(--font-size-large);
+  color: var(--kanoncon-primary-color);
+}
+
+.panelSummary {
+  margin: 0;
+  font-size: 0.9rem;
+  color: rgba(26, 26, 26, 0.65);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-small);
+}
+
+/* ── Rows ─────────────────────────────────────────── */
+.row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-small) var(--spacing-medium);
+  padding: var(--spacing-small) var(--spacing-medium);
+  border-radius: var(--border-radius-small);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.75);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.row_active {
+  border-color: rgba(129, 171, 121, 0.45);
+  background: linear-gradient(135deg, rgba(129, 171, 121, 0.16), rgba(129, 171, 121, 0.05));
+}
+
+.row_waitlist {
+  border-color: rgba(249, 180, 79, 0.5);
+  background: linear-gradient(135deg, rgba(249, 180, 79, 0.16), rgba(249, 180, 79, 0.05));
+}
+
+.row_missingId {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.rowSelectable {
+  cursor: pointer;
+  border-style: dashed;
+  border-color: rgba(1, 142, 198, 0.35);
+  transition: all 0.2s ease;
+}
+
+.rowSelectable:hover {
+  border-color: var(--kanoncon-color-blue);
+  background: rgba(1, 142, 198, 0.06);
+}
+
+.rowSelectable:focus-visible {
+  outline: 2px solid var(--kanoncon-color-blue);
+  outline-offset: 2px;
+}
+
+.rowSelected {
+  border-style: solid;
+  border-color: var(--kanoncon-color-green);
+  background: rgba(129, 171, 121, 0.12);
+}
+
+.rowMain {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-medium);
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.rowActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--spacing-small);
+}
+
+.selectHint {
+  font-size: var(--font-size-xs);
+  color: rgba(26, 26, 26, 0.55);
+}
+
+.rowSelected .selectHint {
+  color: #4f7a48;
+  font-weight: 600;
+}
+
+/* ── Badge ────────────────────────────────────────── */
+.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 4px;
+  border-radius: 16px;
+  flex-shrink: 0;
+  font-weight: bold;
+  font-size: 0.85rem;
+  color: var(--font-color-light);
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.badge_active {
+  background: linear-gradient(135deg, var(--kanoncon-color-green), #6b9a63);
+}
+
+.badge_waitlist {
+  background: var(--kanoncon-color-yellow);
+}
+
+.badge_none {
+  background: transparent;
+  border: 2px dashed rgba(1, 142, 198, 0.4);
+}
+
+.badgeSelected {
+  border: none;
+  background: linear-gradient(135deg, var(--kanoncon-color-green), #6b9a63);
+}
+
+/* ── Player info ──────────────────────────────────── */
+.playerInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.playerName {
+  font-weight: bold;
+  color: var(--font-color-dark);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-small);
+}
+
+.selfTag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--kanoncon-color-blue);
+  background: rgba(1, 142, 198, 0.1);
+}
+
+.playerMeta {
+  font-size: var(--font-size-xs);
+  color: rgba(26, 26, 26, 0.6);
+}
+
+/* ── Status pill ──────────────────────────────────── */
+.statusPill {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.statusActive {
+  color: #3f6b39;
+  background: rgba(129, 171, 121, 0.25);
+}
+
+.statusWaitlist {
+  color: #8a5a10;
+  background: rgba(249, 180, 79, 0.3);
+}
+
+.statusNone {
+  color: rgba(26, 26, 26, 0.6);
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.statusMuted {
+  color: rgba(26, 26, 26, 0.55);
+  background: rgba(0, 0, 0, 0.05);
+}
+
+/* ── Actions ──────────────────────────────────────── */
+.deckListButton {
+  padding: 0.4rem 0.9rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--kanoncon-color-yellow);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+
+.deckListButton:hover {
+  background: #e8960a;
+}
+
+.deckListState {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-small);
+}
+
+.deckListDone {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #4f7a48;
+  white-space: nowrap;
+}
+
+.deckListMissing {
+  font-size: 0.85rem;
+  color: rgba(26, 26, 26, 0.55);
+  font-style: italic;
+}
+
+.linkButton {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--kanoncon-primary-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.withdrawButton {
+  padding: 0.35rem 0.8rem;
+  background: transparent;
+  border: 1px solid var(--kanoncon-color-red);
+  border-radius: 8px;
+  color: #b8383a;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.withdrawButton:hover:not(:disabled) {
+  background: var(--kanoncon-color-red);
+  color: var(--font-color-light);
+}
+
+.withdrawButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.profileLink {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--kanoncon-primary-color);
+  text-decoration: underline;
+}
+
+/* ── Info + sign up ───────────────────────────────── */
+.deckListInfo {
+  margin: 0;
+  padding: var(--spacing-small) var(--spacing-medium);
+  font-size: 0.85rem;
+  color: #664d03;
+  background: #fff8e1;
+  border-left: 4px solid #ffc107;
+  border-radius: var(--border-radius-xs);
+}
+
+.contactMissingBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-small);
+  padding: var(--spacing-medium);
+  background: rgba(249, 180, 79, 0.15);
+  border-left: 4px solid var(--kanoncon-color-yellow);
+  border-radius: var(--border-radius-small);
+  color: var(--font-color-dark);
+}
+
+.contactMissingBanner p {
+  margin: 0;
+}
+
+.contactMissingLink {
+  color: var(--kanoncon-primary-color);
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.signUpButton {
+  width: 100%;
+  height: 48px;
+  border: none;
+  border-radius: var(--border-radius-xs);
+  background: linear-gradient(135deg, var(--kanoncon-color-green), #6b9a63);
+  color: var(--font-color-light);
+  font-size: var(--font-size-base);
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(129, 171, 121, 0.3);
+  transition: all 0.3s ease;
+}
+
+.signUpButton:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(129, 171, 121, 0.4);
+}
+
+.signUpButton:disabled {
+  background: rgba(0, 0, 0, 0.12);
+  color: rgba(26, 26, 26, 0.55);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.otherSection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: var(--spacing-medium);
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.otherToggle {
+  background: transparent;
+  border: 2px dashed rgba(29, 66, 115, 0.3);
+  border-radius: var(--border-radius-small);
+  color: var(--kanoncon-primary-color);
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: var(--spacing-small) var(--spacing-large);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.otherToggle:hover {
+  background: rgba(29, 66, 115, 0.05);
+  border-color: var(--kanoncon-primary-color);
+}
+
+/* ── Skeleton ─────────────────────────────────────── */
+@keyframes shimmer {
+  0% {
+    background-position: -600px 0;
+  }
+  100% {
+    background-position: 600px 0;
+  }
+}
+
+.skeletonRow {
+  height: 52px;
+  border-radius: var(--border-radius-small);
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.06) 25%,
+    rgba(0, 0, 0, 0.12) 50%,
+    rgba(0, 0, 0, 0.06) 75%
+  );
+  background-size: 1200px 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+@media screen and (max-width: 575px) {
+  .panel {
+    padding: var(--spacing-medium);
+  }
+
+  .panelTitle {
+    font-size: var(--font-size-medium);
+  }
+
+  .rowMain {
+    gap: var(--spacing-small);
+  }
+
+  .rowActions {
+    width: 100%;
+    justify-content: flex-start;
+    padding-left: 40px;
+  }
+
+  .selectHint {
+    padding-left: 40px;
+  }
+}

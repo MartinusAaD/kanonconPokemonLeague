@@ -1,0 +1,264 @@
+import React, { useEffect, useState } from "react";
+import styles from "./ManualSignupForm.module.css";
+import Button from "../Button/Button";
+import { database } from "../../firestoreConfig";
+import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
+import { useJoinEventFormValidation } from "../../hooks/useJoinEventFormValidation";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
+import { faExclamationCircle } from "@fortawesome/free-solid-svg-icons/faExclamationCircle";
+import { getAuthContext } from "../../context/authContext";
+import { getContact } from "../../utils/contactUtils";
+import {
+  DECK_LIST_EVENT_TYPES,
+  registerSinglePlayer,
+} from "../../utils/eventRegistration";
+
+const EMPTY_FORM = {
+  playerId: "",
+  firstName: "",
+  lastName: "",
+  birthYear: "",
+  email: "",
+  phoneNumber: "",
+};
+
+/**
+ * Sign up one player by typing in their details. Used by guests, and inside
+ * "Min påmelding" for signing up someone outside your own account.
+ * `embedded` drops the outer card so it sits inside another card.
+ */
+const ManualSignupForm = ({
+  eventId,
+  eventData,
+  setShowPopUpMessage,
+  setPopUpMessage,
+  embedded = false,
+}) => {
+  const { isAdmin } = getAuthContext();
+  const [formData, setFormData] = useState(EMPTY_FORM);
+  const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [deckListLink, setDeckListLink] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { validationErrors, setValidationErrors, validate } =
+    useJoinEventFormValidation();
+
+  useEffect(() => {
+    if (!feedbackMessage) return;
+    const timer = setTimeout(() => setFeedbackMessage(""), 5000);
+    return () => clearTimeout(timer);
+  }, [feedbackMessage]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setValidationErrors((prev) => ({ ...prev, [name]: "" }));
+  };
+
+  const handlePlayerSearch = async () => {
+    try {
+      const snapshot = await getDocs(
+        query(collection(database, "players"), where("playerId", "==", formData.playerId)),
+      );
+      if (snapshot.empty) {
+        setFeedbackMessage("Fant ingen spiller med denne Player ID-en.");
+        return;
+      }
+
+      const player = snapshot.docs[0].data();
+
+      // Contact info is private: only professors may read it, so only they
+      // get email + mobile filled in. Everyone else types it themselves.
+      let contact = null;
+      if (isAdmin) {
+        try {
+          contact = await getContact(player.playerId);
+        } catch (contactError) {
+          console.warn("Could not load contact info:", contactError.message);
+        }
+      }
+
+      setFormData((prev) => ({
+        ...prev,
+        playerId: player.playerId ?? "",
+        firstName: player.firstName ?? "",
+        lastName: player.lastName ?? "",
+        birthYear: player.birthYear ?? "",
+        ...(contact && {
+          email: contact.email ?? "",
+          phoneNumber: contact.phoneNumber ?? "",
+        }),
+      }));
+      setValidationErrors({});
+    } catch (error) {
+      console.error(error.message);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (validate(formData).length > 0) return;
+
+    setIsSubmitting(true);
+    try {
+      const eventRef = doc(database, "events", eventId);
+      const eventSnap = await getDoc(eventRef);
+      if (!eventSnap.exists()) {
+        setFeedbackMessage("Eventet finnes ikke.");
+        return;
+      }
+
+      const maxPlayers = Number(eventSnap.data().eventData.maxPlayerCount);
+      const result = await registerSinglePlayer(eventRef, formData, maxPlayers);
+
+      setPopUpMessage(result.message);
+      setShowPopUpMessage(true);
+      if (result.alreadyRegistered) return;
+
+      if (
+        result.active &&
+        DECK_LIST_EVENT_TYPES.includes(eventData.eventData?.typeOfEvent)
+      ) {
+        setDeckListLink(`/event/${eventId}/deck-list-submit`);
+      }
+      setFormData(EMPTY_FORM);
+    } catch (error) {
+      console.error("Error joining event:", error);
+      setFeedbackMessage("Noe gikk galt, prøv igjen.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const renderFieldError = (field) => (
+    <p className={styles.errorMessage}>
+      {validationErrors[field] && (
+        <>
+          <FontAwesomeIcon icon={faExclamationCircle} className={styles.errorIcon} />{" "}
+          {validationErrors[field]}
+        </>
+      )}
+    </p>
+  );
+
+  const renderTextField = (name, label, props) => (
+    <div className={styles.groupContainer}>
+      <label htmlFor={name} className={styles.label}>
+        {label}
+      </label>
+      <input
+        type="text"
+        name={name}
+        id={name}
+        className={styles.input}
+        value={formData[name]}
+        onChange={handleChange}
+        {...props}
+      />
+      {renderFieldError(name)}
+    </div>
+  );
+
+  return (
+    <div className={embedded ? styles.embeddedWrapper : styles.wrapper}>
+      <form
+        className={embedded ? styles.formEmbedded : styles.form}
+        noValidate
+        onSubmit={handleSubmit}
+      >
+        <fieldset className={styles.fieldset}>
+          {!embedded && <legend className={styles.legend}>Påmelding</legend>}
+
+          <div className={styles.groupContainer}>
+            <label
+              htmlFor="playerId"
+              className={styles.label}
+              title="Player ID er tildelt via Pokèmon Play!"
+            >
+              Player ID *
+            </label>
+            <div className={styles.searchBarContainer}>
+              <input
+                type="text"
+                name="playerId"
+                id="playerId"
+                className={styles.input}
+                placeholder="Kan søke om du har spilt hos oss før"
+                maxLength={20}
+                value={formData.playerId}
+                onChange={handleChange}
+              />
+              <Button
+                className={styles.searchButton}
+                type="button"
+                onClick={handlePlayerSearch}
+                ariaLabel="Søk etter spiller"
+              >
+                <FontAwesomeIcon icon={faMagnifyingGlass} />
+              </Button>
+            </div>
+            {renderFieldError("playerId")}
+          </div>
+
+          {renderTextField("firstName", "Fornavn *", { placeholder: "John", maxLength: 50 })}
+          {renderTextField("lastName", "Etternavn *", { placeholder: "Doe", maxLength: 50 })}
+          {renderTextField("birthYear", "Fødselsår *", { placeholder: "YYYY", maxLength: 4 })}
+          {renderTextField("email", "E-post *", {
+            type: "email",
+            autoComplete: "email",
+            placeholder: "navn@eksempel.no",
+            maxLength: 100,
+          })}
+
+          <div className={styles.groupContainer}>
+            <label htmlFor="phoneNumber" className={styles.label}>
+              Mobil *
+            </label>
+            <input
+              type="tel"
+              name="phoneNumber"
+              id="phoneNumber"
+              autoComplete="tel"
+              inputMode="tel"
+              className={styles.input}
+              placeholder="f.eks. 412 34 567"
+              maxLength={20}
+              value={formData.phoneNumber}
+              onChange={handleChange}
+            />
+            {renderFieldError("phoneNumber")}
+            <p className={styles.contactHint}>
+              Brukes kun av Kanoncon-professorene, f.eks. ved venteliste. Vises
+              ikke offentlig.
+            </p>
+          </div>
+
+          <div className={styles.groupContainer}>
+            <Button className={styles.submitButton} type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Melder på..." : "Meld på"}
+            </Button>
+          </div>
+
+          {feedbackMessage && (
+            <div className={styles.feedbackContainer}>
+              <p className={styles.feedbackMessage}>{feedbackMessage}</p>
+            </div>
+          )}
+        </fieldset>
+      </form>
+
+      {deckListLink && (
+        <div className={styles.deckListLinkBanner}>
+          <p className={styles.deckListLinkText}>
+            Dette eventet krever deckliste. Lever den her:
+          </p>
+          <a href={deckListLink} className={styles.deckListLinkBtn}>
+            Lever deckliste
+          </a>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ManualSignupForm;

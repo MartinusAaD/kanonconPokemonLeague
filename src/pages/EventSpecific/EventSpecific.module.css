@@ -54,29 +54,6 @@
   text-align: center;
 }
 
-.adminActionsContainer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-medium);
-  margin-top: var(--spacing-large);
-  padding: var(--spacing-large);
-  background: linear-gradient(
-    135deg,
-    rgba(129, 171, 121, 0.15),
-    rgba(129, 171, 121, 0.05)
-  );
-  border-radius: var(--border-radius-medium);
-  border: 1px solid rgba(129, 171, 121, 0.3);
-  width: 100%;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-}
-
-.shortUrlLabel {
-  font-weight: bold;
-  font-size: 0.95rem;
-}
-
 .linkButtonWrapper {
   position: relative;
   display: flex;
@@ -143,12 +120,6 @@
   background: linear-gradient(135deg, #6b9a63, var(--kanoncon-color-green));
   box-shadow: 0 6px 16px rgba(129, 171, 121, 0.4);
   transform: translateY(-2px);
-}
-
-.attendanceDivider {
-  width: 100%;
-  height: 1px;
-  background: rgba(129, 171, 121, 0.3);
 }
 
 .attendanceButton {
@@ -839,196 +810,6 @@
     height: 28px;
     font-size: 0.75rem;
   }
-
-  .deckListBanner {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .deckListInputRow {
-    width: 100%;
-  }
-
-  .deckListInput {
-    flex: 1;
-  }
-}
-
-.deckListCheckIcon {
-  color: var(--kanoncon-color-green);
-  margin-right: 0.4rem;
-}
-
-.deckListBanner {
-  position: relative;
-  width: 100%;
-  background: #fff8e1;
-  border: 1.5px solid #ffc107;
-  border-radius: 10px;
-  padding: 1.5rem 1.25rem 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 1.5rem;
-  box-sizing: border-box;
-}
-
-.deckListBannerText {
-  margin: 0;
-  font-size: 0.95rem;
-  color: var(--font-color-dark);
-}
-
-.deckListBannerLegend {
-  position: absolute;
-  top: -0.65rem;
-  left: 1rem;
-  background: #e8960a;
-  border: 1.5px solid #ffc107;
-  border-radius: 6px;
-  padding: 0.3rem 0.75rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: #fff8e1;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1.2;
-}
-
-/* Decklist submit banner — must come after .deckListBanner to override */
-.deckListBannerSubmitted {
-  background: #edf4ec;
-  border: 1.5px solid var(--kanoncon-color-green);
-}
-
-.deckListBannerSubmitted .deckListBannerLegend {
-  background: var(--kanoncon-color-green);
-  border: none;
-}
-
-.deckListBannerSubmitted .deckListBannerBtn {
-  background: var(--kanoncon-color-green);
-}
-
-.deckListBannerSubmitted .deckListBannerBtn:hover {
-  background: #6b9a63;
-}
-
-.deckListBannerClosed {
-  background: #f5f5f5;
-  border-color: #ddd;
-}
-
-.deckListBannerClosed .deckListBannerText {
-  color: #999;
-}
-
-.deckListBannerBtn {
-  white-space: nowrap;
-  padding: 0.55rem 1.1rem;
-  background: var(--kanoncon-color-yellow);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.deckListBannerBtn:hover {
-  background: #e8960a;
-}
-
-.deckListBannerBtnAdmin {
-  white-space: nowrap;
-  padding: 0.55rem 1.1rem;
-  background: linear-gradient(135deg, var(--kanoncon-color-blue), var(--kanoncon-primary-color));
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(1, 142, 198, 0.3);
-  transition: all 0.3s ease;
-}
-
-.deckListBannerBtnAdmin:hover {
-  background: linear-gradient(135deg, var(--kanoncon-primary-color), var(--kanoncon-color-blue));
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(1, 142, 198, 0.5);
-}
-
-.deckListBannerBtnAdmin:active {
-  transform: scale(0.95);
-}
-
-.deckListBannerBtn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.deckListButtonGroup {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.deckListInputRow {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.deckListInput {
-  padding: 0.5rem 0.75rem;
-  border: 1.5px solid #ffc107;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  width: 130px;
-  outline: none;
-  background: #fff;
-}
-
-.deckListInput:focus {
-  border-color: #e63946;
-}
-
-.deckListPlayerPill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.45rem 0.9rem;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: default;
-}
-
-.deckListPlayerPillWaitlisted {
-  background: #fef3c7;
-  color: #92600a;
-  border: 1.5px solid #fcd34d;
-}
-
-.deckListPlayerPillNone {
-  background: #f0f0f0;
-  color: #888;
-  border: 1.5px solid #ddd;
-}
-
-.deckListNoPlayers {
-  font-size: 0.85rem;
-  color: #92600a;
-  margin: 0;
-}
-
-.deckListProfileLink {
-  color: #92600a;
-  text-decoration: underline;
 }
 
 /* ── Not-found modal ── */
@@ -1114,32 +895,6 @@
   opacity: 0.85;
 }
 
-/* ── Withdraw yourself / a family member ───────────────────────── */
-.withdrawButton {
-  flex-shrink: 0;
-  margin-left: var(--spacing-small);
-  padding: var(--spacing-xs) var(--spacing-medium);
-  background: transparent;
-  border: 1px solid var(--kanoncon-color-red);
-  border-radius: var(--border-radius-xs);
-  color: #b8383a;
-  font-size: var(--font-size-xs);
-  font-weight: bold;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease;
-}
-
-.withdrawButton:hover {
-  background: var(--kanoncon-color-red);
-  color: var(--font-color-light);
-}
-
-.withdrawButton:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 /* "Meldte seg av selv" / "Avmeldt av professor" in the removed list */
 .removedByTag {
   display: inline-block;
@@ -1147,4 +902,113 @@
   font-size: var(--font-size-xs);
   font-style: italic;
   color: rgba(26, 26, 26, 0.6);
+}
+
+/* ── Event info extras ─────────────────────────────────────────── */
+.eventType {
+  font-weight: 600;
+  color: var(--kanoncon-primary-color);
+}
+
+.eventCapacity {
+  padding: var(--spacing-xs) var(--spacing-medium);
+  border-radius: 999px;
+  background: rgba(1, 142, 198, 0.1);
+  color: var(--kanoncon-primary-color);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* ── Professor tools ───────────────────────────────────────────── */
+.professorBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-medium);
+  margin-top: var(--spacing-medium);
+  padding: var(--spacing-medium) var(--spacing-large);
+  background: linear-gradient(
+    135deg,
+    rgba(129, 171, 121, 0.15),
+    rgba(129, 171, 121, 0.05)
+  );
+  border: 1px solid rgba(129, 171, 121, 0.35);
+  border-radius: var(--border-radius-small);
+}
+
+.professorBarLabel {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #4f7a48;
+}
+
+.professorBarActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-small);
+}
+
+.professorBar .linkNotificationBubble {
+  right: auto;
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+}
+
+.professorBar .shortUrlDisplay,
+.professorBar .shortenLinkButton,
+.professorBar .attendanceButton {
+  padding: var(--spacing-small) var(--spacing-medium);
+  font-size: 0.9rem;
+}
+
+/* ── Own players in the lists ──────────────────────────────────── */
+.ownTag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--kanoncon-color-blue);
+  background: rgba(1, 142, 198, 0.1);
+  white-space: nowrap;
+}
+
+/* Small, quiet withdraw button in the lists — the main one is in "Min påmelding" */
+.withdrawButtonQuiet {
+  flex-shrink: 0;
+  margin-left: var(--spacing-small);
+  padding: 2px var(--spacing-small);
+  background: transparent;
+  border: none;
+  border-radius: var(--border-radius-xs);
+  color: rgba(184, 56, 58, 0.85);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  text-decoration: underline;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.withdrawButtonQuiet:hover:not(:disabled) {
+  color: #b8383a;
+  background: rgba(223, 74, 76, 0.08);
+}
+
+.withdrawButtonQuiet:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* ── Help text at the bottom ───────────────────────────────────── */
+.helpFooter {
+  margin: var(--spacing-medium) 0 0;
+  max-width: 560px;
+  text-align: center;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: rgba(26, 26, 26, 0.65);
 }
