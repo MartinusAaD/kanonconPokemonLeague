@@ -130,35 +130,93 @@ export const withdrawFromEvent = onCall(
     await batch.commit();
 
     // Notify the professors. A failed message must not undo the withdrawal.
-    try {
-      const player = await getPlayer(playerId);
-      const lines = [
-        `🚪 **${fullName(player, playerId)}** (${playerId}) meldte seg av ` +
-          `**${eventData.eventTitle ?? "et event"}** ${formatEventDate(eventData.eventDate)} ` +
-          `(${LIST_LABELS[fromList]}).`,
-      ];
-
-      if (fromList === "activePlayersList") {
-        const [activeCount, waitlist] = await Promise.all([
-          eventRef.collection("activePlayersList").count().get(),
-          eventRef.collection("waitListedPlayers").orderBy("joinedAt").limit(1).get(),
-        ]);
-        const max = eventData.maxPlayerCount ?? "?";
-        lines.push(`Aktive spillere nå: ${activeCount.data().count}/${max}.`);
-        if (!waitlist.empty) {
-          const nextId = waitlist.docs[0].get("playerId");
-          const next = await getPlayer(nextId);
-          lines.push(`Neste på ventelisten: ${fullName(next, nextId)} (${nextId}).`);
-        } else {
-          lines.push("Ventelisten er tom.");
-        }
-      }
-
-      await postToDiscord(lines.join("\n"));
-    } catch (error) {
-      logger.error("Could not send Discord notification", error);
-    }
+    await notifyRemoval({ eventRef, eventData, playerId, fromList, removedBy: null });
 
     return { fromList };
+  },
+);
+
+/**
+ * Post a "player left the event" message to the professors' Discord.
+ * removedBy = name of the professor who removed the player, or null when
+ * the player withdrew themselves. Never throws.
+ */
+const notifyRemoval = async ({ eventRef, eventData, playerId, fromList, removedBy }) => {
+  try {
+    const player = await getPlayer(playerId);
+    const who = `**${fullName(player, playerId)}** (${playerId})`;
+    const event =
+      `**${eventData.eventTitle ?? "et event"}** ${formatEventDate(eventData.eventDate)}` +
+      ` (${LIST_LABELS[fromList] ?? "påmeldt"})`;
+    const lines = [
+      removedBy
+        ? `🗑️ ${who} ble meldt av ${event} av professor ${removedBy}.`
+        : `🚪 ${who} meldte seg av ${event}.`,
+    ];
+
+    if (fromList === "activePlayersList") {
+      const [activeCount, waitlist] = await Promise.all([
+        eventRef.collection("activePlayersList").count().get(),
+        eventRef.collection("waitListedPlayers").orderBy("joinedAt").limit(1).get(),
+      ]);
+      const max = eventData.maxPlayerCount ?? "?";
+      lines.push(`Aktive spillere nå: ${activeCount.data().count}/${max}.`);
+      if (!waitlist.empty) {
+        const nextId = waitlist.docs[0].get("playerId");
+        const next = await getPlayer(nextId);
+        lines.push(`Neste på ventelisten: ${fullName(next, nextId)} (${nextId}).`);
+      } else {
+        lines.push("Ventelisten er tom.");
+      }
+    }
+
+    await postToDiscord(lines.join("\n"));
+  } catch (error) {
+    logger.error("Could not send Discord notification", error);
+  }
+};
+
+/**
+ * A professor removed a player with the trash button on the event page.
+ * The removal itself is done in the browser; this only sends the Discord
+ * message, because the webhook link must stay on the server.
+ */
+export const notifyProfessorRemoval = onCall(
+  { region: "europe-west1", secrets: [discordWebhookUrl] },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) {
+      throw new HttpsError("unauthenticated", "Du må være logget inn.");
+    }
+    const userSnap = await db.doc(`users/${uid}`).get();
+    if (userSnap.get("role") !== "admin") {
+      throw new HttpsError("permission-denied", "Kun professorer kan gjøre dette.");
+    }
+
+    const eventId = String(request.data?.eventId ?? "").trim();
+    const playerId = String(request.data?.playerId ?? "").trim();
+    const fromList = String(request.data?.fromList ?? "");
+    if (!eventId || !playerId || !(fromList in LIST_LABELS)) {
+      throw new HttpsError("invalid-argument", "Mangler event, spiller eller liste.");
+    }
+
+    const eventRef = db.doc(`events/${eventId}`);
+    const eventSnap = await eventRef.get();
+    if (!eventSnap.exists) {
+      throw new HttpsError("not-found", "Eventet finnes ikke.");
+    }
+
+    const professorName =
+      `${userSnap.get("firstName") ?? ""} ${userSnap.get("lastName") ?? ""}`.trim() ||
+      "(ukjent)";
+
+    await notifyRemoval({
+      eventRef,
+      eventData: eventSnap.get("eventData") ?? {},
+      playerId,
+      fromList,
+      removedBy: professorName,
+    });
+    return { ok: true };
   },
 );

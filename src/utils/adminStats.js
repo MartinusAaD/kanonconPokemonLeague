@@ -197,7 +197,15 @@ export const loadAdminStats = async () => {
   };
 
   // ── Withdrawals ───────────────────────────────────────────────────────
-  const withdrawals = withdrawalsSnap.docs.map((d) => d.data());
+  // Professors often use themselves as test players — leave them out
+  const professorPlayerIds = new Set(
+    users
+      .filter((u) => u.role === "admin" && u.playerId)
+      .map((u) => String(u.playerId).trim()),
+  );
+  const withdrawals = withdrawalsSnap.docs
+    .map((d) => d.data())
+    .filter((w) => !professorPlayerIds.has(w.playerId));
   const withdrawalStats = summarizeWithdrawals(withdrawals);
   const withdrawalsByPlayer = new Map(
     [...withdrawalStats.byPlayer.entries()].map(([pid, c]) => [pid, c.total]),

@@ -203,7 +203,8 @@ const AdminStats = () => {
           emptyText="Ingen avmeldinger registrert enda."
         />
         <p className={styles.footnote}>
-          Avmeldinger telles fra og med denne oppdateringen.
+          Avmeldinger telles fra og med denne oppdateringen. Professorenes egne
+          avmeldinger er ikke med.
         </p>
       </Section>
 

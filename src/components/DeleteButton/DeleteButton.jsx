@@ -15,7 +15,7 @@ import {
 } from "firebase/firestore";
 import { database } from "../../firestoreConfig";
 import { EVENT_RETENTION_DAYS, softDeleteEvent } from "../../utils/eventDeletion";
-import { logAdminRemoval } from "../../utils/withdrawals";
+import { logAdminRemoval, notifyProfessorRemoval } from "../../utils/withdrawals";
 import { getAuthContext } from "../../context/authContext";
 
 const DeleteButton = ({
@@ -96,13 +96,14 @@ const DeleteButton = ({
             removedByUid: user?.uid ?? null,
           });
 
-          // Count it in the withdrawal statistics
+          // Count it in the withdrawal statistics and tell the professors' Discord
           if (fromList && user) {
             try {
               await logAdminRemoval(id, playerData, fromList, user.uid);
             } catch (logError) {
               console.error("Could not log removal", logError);
             }
+            notifyProfessorRemoval(id, playerData, fromList);
           }
         }
       } catch (error) {

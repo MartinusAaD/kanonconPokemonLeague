@@ -3,6 +3,16 @@ import { httpsCallable } from "firebase/functions";
 import { database, functions } from "../firestoreConfig";
 
 const withdrawCallable = httpsCallable(functions, "withdrawFromEvent");
+const notifyProfessorRemovalCallable = httpsCallable(functions, "notifyProfessorRemoval");
+
+/**
+ * Tell the professors' Discord that a professor removed a player.
+ * Fire-and-forget: a failed message never blocks the removal.
+ */
+export const notifyProfessorRemoval = (eventId, playerId, fromList) =>
+  notifyProfessorRemovalCallable({ eventId, playerId, fromList }).catch((error) =>
+    console.error("Could not send Discord message:", error),
+  );
 
 /**
  * A logged-in user withdraws themselves or a family member from an event.
