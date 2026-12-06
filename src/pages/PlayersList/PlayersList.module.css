@@ -361,3 +361,11 @@
     min-width: unset;
   }
 }
+
+/* How often the player has withdrawn from events */
+.withdrawalCount {
+  margin: 2px 0 0;
+  font-size: var(--font-size-xs);
+  font-style: italic;
+  color: #b8383a;
+}

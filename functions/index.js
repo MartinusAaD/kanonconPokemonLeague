@@ -1,0 +1,164 @@
+import { initializeApp } from "firebase-admin/app";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { logger } from "firebase-functions";
+import { defineSecret } from "firebase-functions/params";
+import { HttpsError, onCall } from "firebase-functions/v2/https";
+
+initializeApp();
+const db = getFirestore();
+
+// Webhook link for the private professor channel in Discord.
+// Set once with: npx firebase functions:secrets:set DISCORD_WEBHOOK_URL
+const discordWebhookUrl = defineSecret("DISCORD_WEBHOOK_URL");
+
+const LIST_LABELS = {
+  activePlayersList: "aktiv liste",
+  waitListedPlayers: "venteliste",
+};
+
+const fullName = (player, playerId) =>
+  `${player?.firstName ?? ""} ${player?.lastName ?? ""}`.trim() || `ID ${playerId}`;
+
+const formatEventDate = (str) => {
+  const parts = String(str ?? "").split("-");
+  if (parts.length !== 3) return str ?? "";
+  return parts[0].length === 4 ? parts.reverse().join(".") : parts.join(".");
+};
+
+/** Is this Player ID the account holder's own, or one of their family members'? */
+const accountOwnsPlayer = async (uid, playerId) => {
+  const userSnap = await db.doc(`users/${uid}`).get();
+  if (userSnap.get("playerId")?.trim() === playerId) return true;
+  const family = await db
+    .collection(`users/${uid}/familyMembers`)
+    .where("playerId", "==", playerId)
+    .limit(1)
+    .get();
+  return !family.empty;
+};
+
+const getPlayer = async (playerId) => {
+  const snap = await db.collection("players").where("playerId", "==", playerId).limit(1).get();
+  return snap.empty ? null : snap.docs[0].data();
+};
+
+const postToDiscord = async (content) => {
+  const url = discordWebhookUrl.value();
+  if (!url) {
+    logger.warn("DISCORD_WEBHOOK_URL is not set — skipping Discord message");
+    return;
+  }
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    // Never ping @everyone/@here from user-supplied names
+    body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+  });
+  if (!res.ok) {
+    logger.error("Discord webhook failed", res.status, await res.text());
+  }
+};
+
+/**
+ * A logged-in user withdraws themselves or one of their family members from
+ * an event. Moves the sign-up to removedPlayers, logs the withdrawal and
+ * notifies the professors in Discord. The waitlist is NOT moved up
+ * automatically — the professors decide that.
+ */
+export const withdrawFromEvent = onCall(
+  { region: "europe-west1", secrets: [discordWebhookUrl] },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) {
+      throw new HttpsError("unauthenticated", "Du må være logget inn for å melde deg av.");
+    }
+
+    const eventId = String(request.data?.eventId ?? "").trim();
+    const playerId = String(request.data?.playerId ?? "").trim();
+    if (!eventId || !playerId) {
+      throw new HttpsError("invalid-argument", "Mangler event eller spiller.");
+    }
+
+    if (!(await accountOwnsPlayer(uid, playerId))) {
+      throw new HttpsError(
+        "permission-denied",
+        "Du kan bare melde av deg selv eller familiemedlemmene dine.",
+      );
+    }
+
+    const eventRef = db.doc(`events/${eventId}`);
+    const eventSnap = await eventRef.get();
+    if (!eventSnap.exists || eventSnap.get("deletedAt") !== undefined) {
+      throw new HttpsError("not-found", "Eventet finnes ikke.");
+    }
+    const eventData = eventSnap.get("eventData") ?? {};
+
+    // Find the sign-up (in either list) and remove it, all in one batch
+    const [activeSnap, waitSnap, removedSnap] = await Promise.all([
+      eventRef.collection("activePlayersList").where("playerId", "==", playerId).get(),
+      eventRef.collection("waitListedPlayers").where("playerId", "==", playerId).get(),
+      eventRef.collection("removedPlayers").where("playerId", "==", playerId).get(),
+    ]);
+    const fromList = !activeSnap.empty
+      ? "activePlayersList"
+      : !waitSnap.empty
+        ? "waitListedPlayers"
+        : null;
+    if (!fromList) {
+      throw new HttpsError("not-found", "Spilleren er ikke påmeldt dette eventet.");
+    }
+
+    const now = FieldValue.serverTimestamp();
+    const batch = db.batch();
+    [...activeSnap.docs, ...waitSnap.docs, ...removedSnap.docs].forEach((d) =>
+      batch.delete(d.ref),
+    );
+    batch.set(eventRef.collection("removedPlayers").doc(playerId), {
+      playerId,
+      joinedAt: now,
+      removedBy: "self",
+      removedByUid: uid,
+    });
+    batch.set(db.collection("withdrawals").doc(), {
+      playerId,
+      eventId,
+      fromList,
+      by: "self",
+      byUid: uid,
+      at: now,
+    });
+    await batch.commit();
+
+    // Notify the professors. A failed message must not undo the withdrawal.
+    try {
+      const player = await getPlayer(playerId);
+      const lines = [
+        `🚪 **${fullName(player, playerId)}** (${playerId}) meldte seg av ` +
+          `**${eventData.eventTitle ?? "et event"}** ${formatEventDate(eventData.eventDate)} ` +
+          `(${LIST_LABELS[fromList]}).`,
+      ];
+
+      if (fromList === "activePlayersList") {
+        const [activeCount, waitlist] = await Promise.all([
+          eventRef.collection("activePlayersList").count().get(),
+          eventRef.collection("waitListedPlayers").orderBy("joinedAt").limit(1).get(),
+        ]);
+        const max = eventData.maxPlayerCount ?? "?";
+        lines.push(`Aktive spillere nå: ${activeCount.data().count}/${max}.`);
+        if (!waitlist.empty) {
+          const nextId = waitlist.docs[0].get("playerId");
+          const next = await getPlayer(nextId);
+          lines.push(`Neste på ventelisten: ${fullName(next, nextId)} (${nextId}).`);
+        } else {
+          lines.push("Ventelisten er tom.");
+        }
+      }
+
+      await postToDiscord(lines.join("\n"));
+    } catch (error) {
+      logger.error("Could not send Discord notification", error);
+    }
+
+    return { fromList };
+  },
+);

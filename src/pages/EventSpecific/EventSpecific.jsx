@@ -29,6 +29,8 @@ import PopUpMessage from "../../components/PopUpMessage/PopUpMessage";
 import AnnouncementBanner from "../../components/AnnouncementBanner/AnnouncementBanner";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import LoadingTimeout from "../../components/LoadingTimeout/LoadingTimeout";
+import useAccountPlayers from "../../hooks/useAccountPlayers";
+import { withdrawFromEvent } from "../../utils/withdrawals";
 import {
   daysUntilPurge,
   isEventDeleted,
@@ -140,6 +142,10 @@ const EventSpecific = () => {
   });
 
   const { user, isAdmin, loading } = getAuthContext();
+  // Players on this account (self + family) — the ones the user may withdraw
+  const accountPlayers = useAccountPlayers(user);
+  const ownPlayerIds = new Set(accountPlayers.map((p) => p.playerId));
+  const [withdrawingId, setWithdrawingId] = useState(null);
   const DECK_LIST_EVENT_TYPES = ["leagueChallenge", "leagueCup"];
   const NO_SIGNUP_EVENT_TYPES = ["casual", "casualTrade", "tradeDay"];
   const REGULAR_TIME_EVENT_TYPES = ["casual", "casualTrade", "tradeDay"];
@@ -253,7 +259,11 @@ const EventSpecific = () => {
       // preserve order based on joinedAt
       return playerDocs
         .sort((a, b) => a.joinedAt - b.joinedAt)
-        .map((p) => fullPlayers.find((fp) => fp.playerId === p.playerId))
+        .map((p) => {
+          const fp = fullPlayers.find((f) => f.playerId === p.playerId);
+          // Keep who removed the player (only set in removedPlayers)
+          return fp ? { ...fp, removedBy: p.removedBy ?? null } : null;
+        })
         .filter(Boolean);
     };
 
@@ -277,7 +287,11 @@ const EventSpecific = () => {
               const joinedAt = data.joinedAt?.toMillis?.() ?? 0;
               const existing = byPlayer.get(data.playerId);
               if (!existing || joinedAt < existing.joinedAt) {
-                byPlayer.set(data.playerId, { playerId: data.playerId, joinedAt });
+                byPlayer.set(data.playerId, {
+                  playerId: data.playerId,
+                  joinedAt,
+                  removedBy: data.removedBy,
+                });
               }
             });
             const players = await fetchFullPlayers([...byPlayer.values()]);
@@ -468,6 +482,45 @@ const EventSpecific = () => {
       setIsGenerating(false);
     }
   };
+
+  // ── Withdrawing yourself / a family member ──────────────────────────────
+  const canWithdraw = (player) =>
+    Boolean(user) &&
+    isEventActive &&
+    !isDeleted &&
+    ownPlayerIds.has(player.playerId);
+
+  const handleWithdraw = async (player) => {
+    closeConfirmDialog();
+    setWithdrawingId(player.playerId);
+    try {
+      await withdrawFromEvent(id, player.playerId);
+      setPopUpMessage(`${player.firstName} ${player.lastName} er meldt av eventet.`);
+    } catch (error) {
+      setPopUpMessage(error.message);
+    } finally {
+      setWithdrawingId(null);
+      setShowPopUpMessage(true);
+    }
+  };
+
+  const renderWithdrawButton = (player) =>
+    canWithdraw(player) && (
+      <button
+        type="button"
+        className={styles.withdrawButton}
+        disabled={withdrawingId === player.playerId}
+        onClick={() =>
+          setConfirmDialog({
+            isOpen: true,
+            message: `Vil du melde ${player.firstName} ${player.lastName} av dette eventet?`,
+            onConfirm: () => handleWithdraw(player),
+          })
+        }
+      >
+        {withdrawingId === player.playerId ? "Melder av..." : "Meld av"}
+      </button>
+    );
 
   if (loading) return null;
 
@@ -726,6 +779,8 @@ const EventSpecific = () => {
                           )}
                         </div>
 
+                        {renderWithdrawButton(player)}
+
                         {isAdmin && (
                           <div className={styles.buttonContainer}>
                             <Button
@@ -833,6 +888,8 @@ const EventSpecific = () => {
                           )}
                         </div>
 
+                        {renderWithdrawButton(player)}
+
                         {isAdmin && (
                           <div className={styles.buttonContainer}>
                             <Button
@@ -931,6 +988,16 @@ const EventSpecific = () => {
                                   {player.birthYear}
                                 </p>
                               </div>
+                              {player.removedBy === "self" && (
+                                <span className={styles.removedByTag}>
+                                  Meldte seg av selv
+                                </span>
+                              )}
+                              {player.removedBy === "admin" && (
+                                <span className={styles.removedByTag}>
+                                  Avmeldt av professor
+                                </span>
+                              )}
                             </div>
                           </div>
                           <div className={styles.buttonContainer}>

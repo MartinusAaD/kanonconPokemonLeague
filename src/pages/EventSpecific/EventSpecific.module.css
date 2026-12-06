@@ -1113,3 +1113,38 @@
 .restoreButton:hover {
   opacity: 0.85;
 }
+
+/* ── Withdraw yourself / a family member ───────────────────────── */
+.withdrawButton {
+  flex-shrink: 0;
+  margin-left: var(--spacing-small);
+  padding: var(--spacing-xs) var(--spacing-medium);
+  background: transparent;
+  border: 1px solid var(--kanoncon-color-red);
+  border-radius: var(--border-radius-xs);
+  color: #b8383a;
+  font-size: var(--font-size-xs);
+  font-weight: bold;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.withdrawButton:hover {
+  background: var(--kanoncon-color-red);
+  color: var(--font-color-light);
+}
+
+.withdrawButton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* "Meldte seg av selv" / "Avmeldt av professor" in the removed list */
+.removedByTag {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: var(--font-size-xs);
+  font-style: italic;
+  color: rgba(26, 26, 26, 0.6);
+}

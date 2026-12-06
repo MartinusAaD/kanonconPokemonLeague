@@ -100,7 +100,7 @@ const AdminStats = () => {
     );
   }
 
-  const { accounts, players, activity, decks } = stats;
+  const { accounts, players, activity, decks, withdrawals } = stats;
   const submissionRows = [
     { label: "Fra Deckbuilder", value: decks.submissions.deckBuilder },
     { label: "Skrevet / limt inn", value: decks.submissions.manual },
@@ -179,6 +179,32 @@ const AdminStats = () => {
           rows={activity.topPlayers}
           unit="eventer"
         />
+      </Section>
+
+      <Section title="Avmeldinger">
+        <div className={styles.tileGrid}>
+          <StatTile
+            value={nb(withdrawals.total)}
+            label="Avmeldinger totalt"
+            note={`${nb(withdrawals.last90)} siste 90 dager`}
+          />
+          <StatTile value={nb(withdrawals.self)} label="Meldte seg av selv" />
+          <StatTile value={nb(withdrawals.admin)} label="Avmeldt av professor" />
+          <StatTile
+            value={nb(withdrawals.fromActive)}
+            label="Fra aktiv liste"
+            note="resten fra ventelisten"
+          />
+        </div>
+        <BarList
+          title="Flest avmeldinger"
+          rows={withdrawals.topPlayers}
+          unit="avmeldinger"
+          emptyText="Ingen avmeldinger registrert enda."
+        />
+        <p className={styles.footnote}>
+          Avmeldinger telles fra og med denne oppdateringen.
+        </p>
       </Section>
 
       <Section title="Deckbuilder">

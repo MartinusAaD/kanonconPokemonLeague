@@ -17,6 +17,15 @@ import DeleteButton from "../../components/DeleteButton/DeleteButton";
 import EditButton from "../../components/EditButton/EditButton";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleCheck } from "@fortawesome/free-solid-svg-icons";
+import { loadWithdrawalCounts } from "../../utils/adminStats";
+
+/** e.g. "3 avmeldinger (2 selv, 1 av professor)" */
+const formatWithdrawals = ({ total, self, admin }) => {
+  const parts = [];
+  if (self) parts.push(`${self} selv`);
+  if (admin) parts.push(`${admin} av professor`);
+  return `${total} ${total === 1 ? "avmelding" : "avmeldinger"} (${parts.join(", ")})`;
+};
 
 const PlayersList = () => {
   const [players, setPlayers] = useState([]);
@@ -24,7 +33,15 @@ const PlayersList = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncMessage, setSyncMessage] = useState("");
+  // playerId → { total, self, admin } — how often each player has withdrawn
+  const [withdrawalCounts, setWithdrawalCounts] = useState(new Map());
   const navigate = useNavigate();
+
+  useEffect(() => {
+    loadWithdrawalCounts()
+      .then(setWithdrawalCounts)
+      .catch((error) => console.error("Could not load withdrawals:", error));
+  }, []);
 
   useEffect(() => {
     const fetchPlayers = async () => {
@@ -259,6 +276,11 @@ const PlayersList = () => {
                       <p>-</p>
                       <p>{player.birthYear}</p>
                     </div>
+                    {withdrawalCounts.get(player.playerId) && (
+                      <p className={styles.withdrawalCount}>
+                        {formatWithdrawals(withdrawalCounts.get(player.playerId))}
+                      </p>
+                    )}
                   </div>
                   <div className={styles.adminControlsContainer}>
                     <EditButton documentType={"PLAYER"} id={player.playerId} />

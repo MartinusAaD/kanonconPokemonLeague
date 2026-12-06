@@ -9,6 +9,7 @@ import {
 } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 import { getStorage } from "firebase/storage";
+import { getFunctions } from "firebase/functions";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
@@ -43,6 +44,8 @@ const createDatabase = () => {
 export const database = createDatabase();
 export const auth = getAuth(app);
 export const storage = getStorage(app);
+// Must match the region in functions/index.js
+export const functions = getFunctions(app, "europe-west1");
 const analytics = getAnalytics(app);
 
 /**

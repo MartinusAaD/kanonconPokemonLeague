@@ -15,6 +15,8 @@ import {
 } from "firebase/firestore";
 import { database } from "../../firestoreConfig";
 import { EVENT_RETENTION_DAYS, softDeleteEvent } from "../../utils/eventDeletion";
+import { logAdminRemoval } from "../../utils/withdrawals";
+import { getAuthContext } from "../../context/authContext";
 
 const DeleteButton = ({
   collectionName,
@@ -27,6 +29,7 @@ const DeleteButton = ({
   moveToRemoved = false,
 }) => {
   const [showConfirm, setShowConfirm] = useState(false);
+  const { user } = getAuthContext();
 
   const confirmMessage = isDocument
     ? collectionName === "events"
@@ -69,11 +72,15 @@ const DeleteButton = ({
           "waitListedPlayers",
           "removedPlayers",
         ];
+        let fromList = null; // which sign-up list the player was removed from
         for (const sub of subCollections) {
           const subColRef = collection(eventRef, sub);
           const q = query(subColRef, where("playerId", "==", playerData));
           const snapshot = await getDocs(q);
 
+          if (!snapshot.empty && sub !== "removedPlayers" && !fromList) {
+            fromList = sub;
+          }
           for (const playerDoc of snapshot.docs) {
             await deleteDoc(doc(subColRef, playerDoc.id));
           }
@@ -85,7 +92,18 @@ const DeleteButton = ({
           await addDoc(removedRef, {
             playerId: playerData,
             joinedAt: new Date(),
+            removedBy: "admin",
+            removedByUid: user?.uid ?? null,
           });
+
+          // Count it in the withdrawal statistics
+          if (fromList && user) {
+            try {
+              await logAdminRemoval(id, playerData, fromList, user.uid);
+            } catch (logError) {
+              console.error("Could not log removal", logError);
+            }
+          }
         }
       } catch (error) {
         console.error(

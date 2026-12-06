@@ -36,15 +36,23 @@ const topN = (counts, n) =>
  * Requires admin rights (collection-group reads are admin-only in the rules).
  */
 export const loadAdminStats = async () => {
-  const [usersSnap, familySnap, playersSnap, eventsSnap, entriesSnap, decksSnap] =
-    await Promise.all([
-      getDocs(collection(database, "users")),
-      getDocs(collectionGroup(database, "familyMembers")),
-      getDocs(collection(database, "players")),
-      getDocs(collection(database, "events")),
-      getDocs(collectionGroup(database, "activePlayersList")),
-      getDocs(collectionGroup(database, "decklists")),
-    ]);
+  const [
+    usersSnap,
+    familySnap,
+    playersSnap,
+    eventsSnap,
+    entriesSnap,
+    decksSnap,
+    withdrawalsSnap,
+  ] = await Promise.all([
+    getDocs(collection(database, "users")),
+    getDocs(collectionGroup(database, "familyMembers")),
+    getDocs(collection(database, "players")),
+    getDocs(collection(database, "events")),
+    getDocs(collectionGroup(database, "activePlayersList")),
+    getDocs(collectionGroup(database, "decklists")),
+    getDocs(collection(database, "withdrawals")),
+  ]);
 
   const now = Date.now();
   const since30 = now - 30 * DAY_MS;
@@ -188,5 +196,53 @@ export const loadAdminStats = async () => {
     submissions,
   };
 
-  return { accounts, players: playerStats, activity, decks: deckStats };
+  // ── Withdrawals ───────────────────────────────────────────────────────
+  const withdrawals = withdrawalsSnap.docs.map((d) => d.data());
+  const withdrawalStats = summarizeWithdrawals(withdrawals);
+  const withdrawalsByPlayer = new Map(
+    [...withdrawalStats.byPlayer.entries()].map(([pid, c]) => [pid, c.total]),
+  );
+  const withdrawalStatsOut = {
+    total: withdrawals.length,
+    self: withdrawals.filter((w) => w.by === "self").length,
+    admin: withdrawals.filter((w) => w.by === "admin").length,
+    last90: withdrawals.filter((w) => (toMs(w.at) ?? 0) >= since90).length,
+    fromActive: withdrawals.filter((w) => w.fromList === "activePlayersList").length,
+    topPlayers: topN(withdrawalsByPlayer, 10).map((row) => {
+      const counts = withdrawalStats.byPlayer.get(row.label);
+      return {
+        ...row,
+        label: playerNames.get(row.label) || `ID ${row.label}`,
+        sublabel: `${counts.self} selv`,
+      };
+    }),
+  };
+
+  return {
+    accounts,
+    players: playerStats,
+    activity,
+    decks: deckStats,
+    withdrawals: withdrawalStatsOut,
+  };
+};
+
+/** Per-player withdrawal counts: playerId → { total, self, admin } */
+export const summarizeWithdrawals = (withdrawals) => {
+  const byPlayer = new Map();
+  withdrawals.forEach((w) => {
+    if (!w.playerId) return;
+    const counts = byPlayer.get(w.playerId) ?? { total: 0, self: 0, admin: 0 };
+    counts.total++;
+    if (w.by === "self") counts.self++;
+    else counts.admin++;
+    byPlayer.set(w.playerId, counts);
+  });
+  return { byPlayer };
+};
+
+/** Withdrawal counts for every player — used by the admin player list */
+export const loadWithdrawalCounts = async () => {
+  const snap = await getDocs(collection(database, "withdrawals"));
+  return summarizeWithdrawals(snap.docs.map((d) => d.data())).byPlayer;
 };

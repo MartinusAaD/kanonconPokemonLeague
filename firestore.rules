@@ -57,6 +57,19 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // ── Withdrawal log ───────────────────────────────────────────────────────
+    // One entry per withdrawal. Players withdraw through the withdrawFromEvent
+    // Cloud Function (which bypasses these rules); professors log their own
+    // removals from the event page. Entries are never edited.
+
+    match /withdrawals/{withdrawalId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() &&
+        request.resource.data.by == 'admin' &&
+        request.resource.data.byUid == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
     // ── Player contact info (private) ────────────────────────────────────────
     // Guests write their email + mobile when signing up; only admins can read.
 
