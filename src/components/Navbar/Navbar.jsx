@@ -1,27 +1,67 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import styles from "./Navbar.module.css";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
+  faBars,
   faCalendar,
   faHome,
-  faList,
-  faUser,
   faLayerGroup,
+  faList,
+  faMoon as faMoonSolid,
+  faUser,
+  faXmark,
 } from "@fortawesome/free-solid-svg-icons";
-import { faMoon as faMoonSolid } from "@fortawesome/free-solid-svg-icons";
 import { faMoon as faMoonOutline } from "@fortawesome/free-regular-svg-icons";
 import { getAuthContext } from "../../context/authContext";
 import { useTheme } from "../../hooks/useTheme";
 
 const Navbar = () => {
   const setActiveClass = ({ isActive }) => (isActive ? styles.active : "");
+  const setMobileClass = ({ isActive }) =>
+    `${styles.mobileLink} ${isActive ? styles.mobileLinkActive : ""}`;
   const { user, isAdmin } = getAuthContext();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const wrapperRef = useRef(null);
+  const { pathname } = useLocation();
+
+  // Close the mobile menu when navigating
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  // Close on Escape or a tap outside the navbar
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
+    const onPointer = (e) => {
+      if (!wrapperRef.current?.contains(e.target)) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [menuOpen]);
+
+  const deckBuilderPath = user ? "/my-decklists" : "/deck-builder/new";
+  const links = [
+    { to: "/", label: "Heim", icon: faHome },
+    { to: "/events", label: "Eventer", icon: faCalendar },
+    { to: deckBuilderPath, label: "Deck Builder", icon: faLayerGroup },
+    ...(user && isAdmin
+      ? [{ to: "/player-list", label: "Spillere", icon: faList }]
+      : []),
+  ];
+
+  const themeLabel = isDark ? "Bytt til lyst tema" : "Bytt til mørkt tema";
+
   return (
-    <div className={styles.navbarWrapper}>
+    <div className={styles.navbarWrapper} ref={wrapperRef}>
       <nav className={styles.navbar}>
         <div className={styles.logoContainer}>
           <NavLink to="/">
@@ -33,58 +73,14 @@ const Navbar = () => {
           </NavLink>
         </div>
 
-        <ul className={`${styles.navbarList} ${styles.navbarListBig}`}>
-          <li className={styles.navbarListElement}>
-            <NavLink to="/" className={setActiveClass}>
-              Heim
-            </NavLink>
-          </li>
-          <li className={styles.navbarListElement}>
-            <NavLink to="/events" className={setActiveClass}>
-              Eventer
-            </NavLink>
-          </li>
-
-          <li className={styles.navbarListElement}>
-            <NavLink to={user ? "/my-decklists" : "/deck-builder/new"} className={setActiveClass}>
-              Deck Builder
-            </NavLink>
-          </li>
-
-          {user && isAdmin && (
-            <li className={styles.navbarListElement}>
-              <NavLink to="/player-list" className={setActiveClass}>
-                Spillere
+        <ul className={styles.navbarList}>
+          {links.map((link) => (
+            <li key={link.label} className={styles.navbarListElement}>
+              <NavLink to={link.to} className={setActiveClass} end={link.to === "/"}>
+                {link.label}
               </NavLink>
             </li>
-          )}
-        </ul>
-
-        <ul className={`${styles.navbarList} ${styles.navbarListSmaller}`}>
-          <li className={styles.navbarListElement}>
-            <NavLink to="/" className={setActiveClass}>
-              <FontAwesomeIcon icon={faHome} />
-            </NavLink>
-          </li>
-          <li className={styles.navbarListElement}>
-            <NavLink to="/events" className={setActiveClass}>
-              <FontAwesomeIcon icon={faCalendar} />
-            </NavLink>
-          </li>
-
-          <li className={styles.navbarListElement}>
-            <NavLink to={user ? "/my-decklists" : "/deck-builder/new"} className={setActiveClass}>
-              <FontAwesomeIcon icon={faLayerGroup} />
-            </NavLink>
-          </li>
-
-          {user && isAdmin && (
-            <li className={styles.navbarListElement}>
-              <NavLink to="/player-list" className={setActiveClass}>
-                <FontAwesomeIcon icon={faList} />
-              </NavLink>
-            </li>
-          )}
+          ))}
         </ul>
 
         <div className={styles.profileContainer}>
@@ -92,7 +88,8 @@ const Navbar = () => {
             type="button"
             className={styles.themeToggle}
             onClick={toggleTheme}
-            aria-label={isDark ? "Bytt til lyst tema" : "Bytt til mørkt tema"}
+            aria-label={themeLabel}
+            aria-pressed={isDark}
             title={isDark ? "Lyst tema" : "Mørkt tema"}
           >
             <FontAwesomeIcon icon={isDark ? faMoonSolid : faMoonOutline} />
@@ -100,11 +97,61 @@ const Navbar = () => {
           <NavLink
             to={user ? "/my-profile" : "/login"}
             className={setActiveClass}
+            aria-label={user ? "Min profil" : "Logg inn"}
           >
             <FontAwesomeIcon icon={faUser} />
           </NavLink>
         </div>
+
+        <button
+          type="button"
+          className={styles.menuButton}
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-label={menuOpen ? "Lukk meny" : "Åpne meny"}
+          aria-expanded={menuOpen}
+          aria-controls="mobile-menu"
+        >
+          <FontAwesomeIcon icon={menuOpen ? faXmark : faBars} />
+        </button>
       </nav>
+
+      {menuOpen && (
+        <div id="mobile-menu" className={styles.mobileMenu}>
+          <ul className={styles.mobileList}>
+            {links.map((link) => (
+              <li key={link.label}>
+                <NavLink to={link.to} className={setMobileClass} end={link.to === "/"}>
+                  <FontAwesomeIcon icon={link.icon} />
+                  {link.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+
+          <div className={styles.mobileDivider} />
+
+          <ul className={styles.mobileList}>
+            <li>
+              <NavLink to={user ? "/my-profile" : "/login"} className={setMobileClass}>
+                <FontAwesomeIcon icon={faUser} />
+                {user ? "Min profil" : "Logg inn"}
+              </NavLink>
+            </li>
+            <li>
+              <button
+                type="button"
+                className={styles.mobileLink}
+                onClick={toggleTheme}
+                aria-pressed={isDark}
+              >
+                <FontAwesomeIcon icon={isDark ? faMoonSolid : faMoonOutline} />
+                Mørkt tema
+                <span className={`${styles.switch} ${isDark ? styles.switchOn : ""}`} />
+              </button>
+            </li>
+          </ul>
+        </div>
+      )}
     </div>
   );
 };
