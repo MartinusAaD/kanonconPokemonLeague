@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import styles from "./PlayerForm.module.css";
 import { useJoinEventFormValidation } from "../../hooks/useJoinEventFormValidation";
 import Button from "../Button/Button";
+import BackButton from "../BackButton/BackButton";
 import {
   addDoc,
   collection,
@@ -222,6 +223,9 @@ const PlayerForm = () => {
   return (
     <div className={styles.playerFormContainer}>
       <div className={styles.formContainer}>
+        <div className={styles.backRow}>
+          <BackButton fallback="/player-list" />
+        </div>
         <h1 className={styles.header}>
           {isInEditMode ? "Rediger Spiller" : "Legg til Spiller"}
         </h1>
@@ -385,6 +389,9 @@ const PlayerForm = () => {
             )}
           </fieldset>
         </form>
+        <div className={`${styles.backRow} ${styles.backRowBottom}`}>
+          <BackButton fallback="/player-list" />
+        </div>
       </div>
     </div>
   );

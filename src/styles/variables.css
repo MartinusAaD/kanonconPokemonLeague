@@ -51,6 +51,9 @@
 
   --rgb-shade: 0, 0, 0; /* neutral tints: dividers, skeletons, tracks */
 
+  /* Icons on green/yellow/red buttons: white in light, black in dark */
+  --color-on-brand: #fafafa;
+
   --color-text-success: #4f7a48;
   --color-text-danger: #b8383a;
   --color-warning-bg: #fff8e1;
@@ -101,6 +104,8 @@
     --rgb-heading: 142, 203, 239;
 
     --rgb-shade: 255, 255, 255;
+
+    --color-on-brand: #1a1a1a;
 
     --color-text-success: #a3cf9b;
     --color-text-danger: #f08a8c;

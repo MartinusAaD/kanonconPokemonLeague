@@ -615,7 +615,7 @@
 .rerollBtn:hover:not(:disabled) {
   background: var(--kanoncon-color-yellow);
   border-color: var(--kanoncon-color-yellow);
-  color: #fff;
+  color: var(--color-on-brand);
   transform: scale(1.1) rotate(20deg);
   box-shadow: 0 3px 12px rgba(249, 180, 79, 0.45);
 }
@@ -674,7 +674,7 @@
 .doneBtnActive {
   border-color: var(--kanoncon-color-green);
   background: var(--kanoncon-color-green);
-  color: #fff;
+  color: var(--color-on-brand);
   box-shadow: 0 3px 12px rgba(58, 125, 52, 0.35);
 }
 
@@ -903,4 +903,10 @@
   .absentLabel {
     display: none;
   }
+}
+
+/* Icon follows the button colour, not the global svg colour */
+.rerollBtn svg,
+.doneBtn svg {
+  color: inherit;
 }

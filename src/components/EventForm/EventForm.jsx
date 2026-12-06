@@ -1,5 +1,6 @@
 import styles from "./EventForm.module.css";
 import Button from "../../components/Button/Button";
+import BackButton from "../BackButton/BackButton";
 import {
   addDoc,
   collection,
@@ -131,6 +132,9 @@ const EventForm = () => {
   return (
     <div className={styles.createEventWrapper}>
       <div className={styles.formContainer}>
+        <div className={styles.backRow}>
+          <BackButton fallback={id ? `/event/${id}` : "/events"} />
+        </div>
         <form className={styles.form} noValidate onSubmit={handleSubmit}>
           <fieldset className={styles.fieldset}>
             <div className={styles.groupContainer}>
@@ -327,6 +331,9 @@ const EventForm = () => {
             )}
           </fieldset>
         </form>
+        <div className={`${styles.backRow} ${styles.backRowBottom}`}>
+          <BackButton fallback={id ? `/event/${id}` : "/events"} />
+        </div>
       </div>
     </div>
   );

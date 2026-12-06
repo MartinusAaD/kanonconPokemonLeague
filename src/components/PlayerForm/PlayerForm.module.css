@@ -21,6 +21,16 @@
   align-items: center;
 }
 
+/* Lines the back button up with the left edge of the form */
+.backRow {
+  width: 50%;
+  margin-bottom: var(--spacing-medium);
+}
+
+.backRowBottom {
+  margin: var(--spacing-medium) 0 0;
+}
+
 .form {
   width: 50%;
   background: rgba(var(--rgb-surface), 0.5);
@@ -192,6 +202,7 @@ select:focus {
 }
 
 @media screen and (max-width: 992px) {
+  .backRow,
   .form {
     width: 70%;
   }
@@ -204,6 +215,10 @@ select:focus {
 }
 
 @media screen and (max-width: 575px) {
+  .backRow {
+    width: 90%;
+  }
+
   .form {
     width: 90%;
     padding: var(--spacing-medium);

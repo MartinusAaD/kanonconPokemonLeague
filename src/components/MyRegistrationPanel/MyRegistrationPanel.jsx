@@ -41,8 +41,8 @@ const MyRegistrationPanel = ({
 
   const [selectedIds, setSelectedIds] = useState([]); // ordered selection
   const [isSubmitting, setIsSubmitting] = useState(false);
-  // Professors mostly sign up other people, so open the form for them
-  const [showManualForm, setShowManualForm] = useState(isAdmin);
+  // Closed by default for everyone, so it doesn't take up space on the page
+  const [showManualForm, setShowManualForm] = useState(false);
 
   const isDeckEvent = DECK_LIST_EVENT_TYPES.includes(
     eventData.eventData?.typeOfEvent,

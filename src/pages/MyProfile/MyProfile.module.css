@@ -563,7 +563,7 @@
   background: linear-gradient(135deg, var(--kanoncon-color-red), #c93436);
   border: none;
   border-radius: var(--border-radius-xs);
-  color: var(--font-color-light);
+  color: var(--color-on-brand);
   font-size: var(--font-size-base);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -651,4 +651,9 @@
   color: var(--color-text);
   font-size: var(--font-size-base);
   text-align: left;
+}
+
+/* Icon follows the button colour, not the global svg colour */
+.logoutTabButton svg {
+  color: inherit;
 }

@@ -4,6 +4,7 @@
   border-radius: var(--border-radius-xs);
   border: none;
   background-color: var(--kanoncon-color-yellow);
+  color: var(--font-color-dark);
 }
 
 .editButton:hover {
@@ -12,4 +13,9 @@
 
 .editButton:active p {
   transform: scale(0.8);
+}
+
+/* Icon follows the button colour, not the global svg colour */
+.editButton svg {
+  color: inherit;
 }

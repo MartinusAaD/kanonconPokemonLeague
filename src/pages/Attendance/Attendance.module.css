@@ -264,7 +264,7 @@
 .toggleOn {
   background: var(--kanoncon-color-green);
   border-color: var(--kanoncon-color-green);
-  color: var(--font-color-light);
+  color: var(--color-on-brand);
   box-shadow: 0 2px 8px rgba(129, 171, 121, 0.4);
 }
 
@@ -544,4 +544,9 @@
 
 .deckFileLink:hover {
   background: #c1121f;
+}
+
+/* Icon follows the button colour, not the global svg colour */
+.toggle svg {
+  color: inherit;
 }
