@@ -129,6 +129,24 @@
   color: rgba(var(--rgb-text), 0.7);
 }
 
+.playerCount {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-xs);
+  color: rgba(var(--rgb-text), 0.7);
+}
+
+/* Icon follows the text colour, not the global svg colour */
+.playerCount svg {
+  color: inherit;
+}
+
+.playerCountFull {
+  color: var(--color-text-danger);
+  font-weight: 600;
+}
+
 .listElementTitle {
   font-weight: 600;
   font-size: var(--font-size-base);

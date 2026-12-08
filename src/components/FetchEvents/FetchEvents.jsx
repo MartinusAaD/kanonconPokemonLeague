@@ -1,13 +1,13 @@
 import React, { useEffect, useState, memo, useRef } from "react";
 import styles from "./FetchEvents.module.css";
-import { collection, doc, getDocs, getDoc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
+import { collection, doc, getCountFromServer, getDocs, getDoc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
 import { database } from "../../firestoreConfig";
 import { Link, useNavigate } from "react-router-dom";
 import DeleteButton from "../DeleteButton/DeleteButton";
 import EditButton from "../EditButton/EditButton";
 import Button from "../Button/Button";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCircleCheck, faEye, faEyeSlash } from "@fortawesome/free-solid-svg-icons";
+import { faCircleCheck, faEye, faEyeSlash, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { getAuthContext } from "../../context/authContext";
 import LoadingTimeout from "../LoadingTimeout/LoadingTimeout";
 import { isEventDeleted } from "../../utils/eventDeletion";
@@ -122,6 +122,30 @@ const DeckListCardStatus = ({ eventId, navigate }) => {
         "Lever Deckliste"
       )}
     </button>
+  );
+};
+
+// Active players out of max, e.g. "12/32 spillere". Uses a count query so
+// no player documents are downloaded.
+const PlayerCount = ({ eventId, maxPlayerCount }) => {
+  const [count, setCount] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getCountFromServer(collection(database, "events", eventId, "activePlayersList"))
+      .then((snap) => { if (!cancelled) setCount(snap.data().count); })
+      .catch(() => { /* silent */ });
+    return () => { cancelled = true; };
+  }, [eventId]);
+
+  if (count === null) return null;
+  const isFull = count >= maxPlayerCount;
+
+  return (
+    <p className={`${styles.playerCount}${isFull ? ` ${styles.playerCountFull}` : ""}`}>
+      <FontAwesomeIcon icon={faUsers} /> {count}/{maxPlayerCount} spillere
+      {isFull && " · Venteliste tilgjengelig"}
+    </p>
   );
 };
 
@@ -276,6 +300,7 @@ const EventList = memo(({ events, status, isAdmin, limit }) => {
     <ul className={styles.list} ref={listTopRef}>
       {visibleEvents.map((item, index) => {
         const data = item.eventData || {};
+        const maxPlayerCount = Number(data.maxPlayerCount) || 0;
         return (
           <Link
             to={`/event/${item.id}`}
@@ -301,6 +326,9 @@ const EventList = memo(({ events, status, isAdmin, limit }) => {
                   <p>{formatDate(data.eventDate)}</p>
                   {formatTimeInfo(data) && <p>{formatTimeInfo(data)}</p>}
                 </div>
+                {maxPlayerCount > 0 && (
+                  <PlayerCount eventId={item.id} maxPlayerCount={maxPlayerCount} />
+                )}
               </div>
               <div className={`${styles.listElementDate} `}>
                 {status === "active" && DECK_LIST_EVENT_TYPES.includes(data.typeOfEvent) && (
