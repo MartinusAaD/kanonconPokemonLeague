@@ -11,8 +11,13 @@ import {
 } from "firebase/firestore";
 import { database } from "../../firestoreConfig";
 import { useEventCreateValidation } from "../../hooks/useEventCreateValidation";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+
+// The rich-text editor is only needed here, so load it on demand
+const DescriptionEditor = lazy(() =>
+  import("../DescriptionEditor/DescriptionEditor"),
+);
 
 const defaultEventData = {
   eventTitle: "",
@@ -22,8 +27,11 @@ const defaultEventData = {
   endTime: "",
   registrationTime: "",
   maxPlayerCount: "",
+  description: "",
   isEventHidden: false,
 };
+
+const DESCRIPTION_MAX_LENGTH = 2000;
 
 const NO_SIGNUP_EVENT_TYPES = ["casual", "casualTrade", "tradeDay"];
 const REGULAR_TIME_EVENT_TYPES = ["casual", "casualTrade", "tradeDay"];
@@ -39,6 +47,8 @@ const EventForm = () => {
   const [loading, setLoading] = useState(true);
   const [eventData, setEventData] = useState(defaultEventData);
   const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [descriptionLength, setDescriptionLength] = useState(0);
+  const [descriptionError, setDescriptionError] = useState("");
   const isNoSignupEvent = NO_SIGNUP_EVENT_TYPES.includes(eventData.typeOfEvent);
   const isRegularTimeEvent = REGULAR_TIME_EVENT_TYPES.includes(
     eventData.typeOfEvent,
@@ -95,7 +105,14 @@ const EventForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (validate(eventData, isNoSignupEvent).length > 0) {
+    const errors = validate(eventData, isNoSignupEvent);
+    const descriptionTooLong = descriptionLength > DESCRIPTION_MAX_LENGTH;
+    setDescriptionError(
+      descriptionTooLong
+        ? `Beskrivelsen er for lang (maks ${DESCRIPTION_MAX_LENGTH} tegn).`
+        : "",
+    );
+    if (errors.length > 0 || descriptionTooLong) {
       console.log("Form is not valid!");
       return;
     }
@@ -303,6 +320,28 @@ const EventForm = () => {
                 </p>
               </div>
             )}
+
+            {/* Description */}
+            <div className={styles.groupContainer}>
+              <label htmlFor="description" className={styles.label}>
+                Beskrivelse
+              </label>
+              <Suspense
+                fallback={<div className={styles.editorLoading}>Laster editor…</div>}
+              >
+                <DescriptionEditor
+                  id="description"
+                  value={eventData.description}
+                  onChange={(description, length) => {
+                    setEventData((prev) => ({ ...prev, description }));
+                    setDescriptionLength(length);
+                  }}
+                  maxLength={DESCRIPTION_MAX_LENGTH}
+                  placeholder="Fortell spillerne om eventet: format, premier, hva de må ta med... 🎉"
+                />
+              </Suspense>
+              <p className={styles.errorMessage}>{descriptionError}</p>
+            </div>
 
             {/* Hidden Checkbox */}
             <div className={styles.checkboxContainer}>

@@ -1,0 +1,41 @@
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--border-radius-xs);
+  border: 1px solid rgba(var(--rgb-shade), 0.12);
+  background: rgba(var(--rgb-surface), 0.9);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.trigger:hover {
+  transform: scale(1.08);
+}
+
+.trigger:hover,
+.trigger[aria-expanded="true"] {
+  border-color: var(--kanoncon-color-blue);
+}
+
+/* left/width and top or bottom are set inline from the button's position.
+   Above the navbar (100), below dialogs and toasts (1000+). */
+.popover {
+  position: fixed;
+  z-index: 500;
+  border-radius: var(--border-radius-xs);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+}
+
+.loading {
+  padding: var(--spacing-large);
+  background: var(--color-bg-alt, #fff);
+  color: var(--color-text);
+  text-align: center;
+  border-radius: var(--border-radius-xs);
+}

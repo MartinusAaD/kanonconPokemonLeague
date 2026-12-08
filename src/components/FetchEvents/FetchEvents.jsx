@@ -144,7 +144,9 @@ const PlayerCount = ({ eventId, maxPlayerCount }) => {
   return (
     <p className={`${styles.playerCount}${isFull ? ` ${styles.playerCountFull}` : ""}`}>
       <FontAwesomeIcon icon={faUsers} /> {count}/{maxPlayerCount} spillere
-      {isFull && " · Venteliste tilgjengelig"}
+      {isFull && (
+        <span className={styles.waitlistAvailable}>· Venteliste tilgjengelig</span>
+      )}
     </p>
   );
 };

@@ -98,6 +98,16 @@ select:focus {
   background-color: rgba(var(--rgb-surface), 1);
 }
 
+/* Placeholder while the description editor loads */
+.editorLoading {
+  min-height: 150px;
+  padding: var(--spacing-small) var(--spacing-medium);
+  border-radius: var(--border-radius-xs);
+  border: 1px solid rgba(var(--rgb-shade), 0.2);
+  background-color: rgba(var(--rgb-surface), 0.9);
+  color: rgba(var(--rgb-text), 0.5);
+}
+
 .errorMessage {
   color: var(--color-error);
   font-size: var(--font-size-xs);

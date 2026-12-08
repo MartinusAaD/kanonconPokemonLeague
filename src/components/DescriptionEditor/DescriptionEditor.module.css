@@ -1,0 +1,121 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-small);
+}
+
+/* Same look as the form's other inputs */
+.box {
+  position: relative;
+  border-radius: var(--border-radius-xs);
+  border: 1px solid rgba(var(--rgb-shade), 0.2);
+  background-color: rgba(var(--rgb-surface), 0.9);
+  color: var(--color-text);
+  transition: all 0.3s ease;
+}
+
+.box:focus-within {
+  border-color: var(--kanoncon-color-blue);
+  box-shadow: 0 0 0 3px rgba(1, 142, 198, 0.1);
+  background-color: rgba(var(--rgb-surface), 1);
+}
+
+.boxError,
+.boxError:focus-within {
+  border-color: var(--color-text-danger);
+}
+
+/* The editable area (class set on TipTap's element) */
+.content {
+  min-height: 150px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: var(--spacing-small) var(--spacing-medium);
+  font-family: inherit;
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.content p {
+  margin: 0;
+}
+
+.placeholder {
+  position: absolute;
+  top: var(--spacing-small);
+  left: var(--spacing-medium);
+  right: var(--spacing-medium);
+  color: rgba(var(--rgb-text), 0.45);
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+/* Tools on the left, character count on the right */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-small);
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+/* Matches the 😊 emoji button */
+.toolButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: var(--border-radius-xs);
+  border: 1px solid rgba(var(--rgb-shade), 0.12);
+  background: rgba(var(--rgb-surface), 0.9);
+  color: var(--color-text);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+}
+
+.toolButton:hover {
+  border-color: var(--kanoncon-color-blue);
+  transform: scale(1.08);
+}
+
+/* Formatting is on where the cursor is */
+.toolButtonActive {
+  border-color: var(--kanoncon-color-blue);
+  background: rgba(1, 142, 198, 0.15);
+}
+
+.bold {
+  font-weight: 700;
+}
+
+.italic {
+  font-style: italic;
+}
+
+.underline {
+  text-decoration: underline;
+}
+
+.charCount {
+  font-size: var(--font-size-xs);
+  color: rgba(var(--rgb-text), 0.6);
+}
+
+.charCountError {
+  color: var(--color-text-danger);
+  font-weight: 600;
+}

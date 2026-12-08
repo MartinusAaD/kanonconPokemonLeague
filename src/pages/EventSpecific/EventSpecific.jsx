@@ -32,6 +32,7 @@ import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import LoadingTimeout from "../../components/LoadingTimeout/LoadingTimeout";
 import { useAccountProfile } from "../../hooks/useAccountPlayers";
 import { withdrawFromEvent } from "../../utils/withdrawals";
+import EventDescription from "../../components/EventDescription/EventDescription";
 import {
   daysUntilPurge,
   isEventDeleted,
@@ -624,6 +625,7 @@ const EventSpecific = () => {
                     ` · ${waitListPlayers.length} på venteliste`}
                 </p>
               )}
+              <EventDescription text={eventData.eventData?.description} />
             </div>
 
             {/* ── 2. Professor tools ── */}

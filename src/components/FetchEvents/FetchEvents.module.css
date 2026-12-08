@@ -147,6 +147,11 @@
   font-weight: 600;
 }
 
+/* Amber that stays readable: dark amber in light mode, light in dark mode */
+.waitlistAvailable {
+  color: var(--color-warning-text);
+}
+
 .listElementTitle {
   font-weight: 600;
   font-size: var(--font-size-base);
