@@ -37,6 +37,19 @@ const toggleCommand = {
 
 const EMPTY_STATE = { bold: false, italic: false, underline: false, isEmpty: true, length: 0 };
 
+/**
+ * Facebook, Messenger etc. draw emojis as <img alt="🙂">. The editor has no
+ * images, so those would be dropped on paste: put the alt text back instead.
+ */
+const imagesToAltText = (html) => {
+  if (!html.includes("<img")) return html;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("img").forEach((img) => {
+    img.replaceWith(doc.createTextNode(img.getAttribute("alt") || ""));
+  });
+  return doc.body.innerHTML;
+};
+
 /** A destroyed editor has no schema; reading from it throws. */
 const isUsable = (editor) => Boolean(editor?.schema);
 
@@ -57,6 +70,7 @@ const DescriptionEditor = ({ id, value, onChange, maxLength, placeholder }) => {
     content: toEditorDoc(value),
     editorProps: {
       attributes: { id, class: styles.content, "aria-multiline": "true", role: "textbox" },
+      transformPastedHTML: imagesToAltText,
     },
     onUpdate: ({ editor }) => {
       // JSON round-trip drops any `undefined`, which Firestore refuses to save

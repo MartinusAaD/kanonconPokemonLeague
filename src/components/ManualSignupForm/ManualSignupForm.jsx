@@ -11,6 +11,9 @@ import { getAuthContext } from "../../context/authContext";
 import { getContact } from "../../utils/contactUtils";
 import {
   DECK_LIST_EVENT_TYPES,
+  getMaxPlayers,
+  isCasualEvent,
+  isDeckListDeadlinePassed,
   registerSinglePlayer,
 } from "../../utils/eventRegistration";
 
@@ -27,6 +30,9 @@ const EMPTY_FORM = {
  * Sign up one player by typing in their details. Used by guests, and inside
  * "Min påmelding" for signing up someone outside your own account.
  * `embedded` drops the outer card so it sits inside another card.
+ * `alwaysShowDeckList` keeps the "Lever deckliste" banner on top at all
+ * times (guests have no other way back to it); otherwise it only shows
+ * right after a signup.
  */
 const ManualSignupForm = ({
   eventId,
@@ -34,11 +40,12 @@ const ManualSignupForm = ({
   setShowPopUpMessage,
   setPopUpMessage,
   embedded = false,
+  alwaysShowDeckList = false,
 }) => {
   const { isAdmin } = getAuthContext();
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [feedbackMessage, setFeedbackMessage] = useState("");
-  const [deckListLink, setDeckListLink] = useState(null);
+  const [justSignedUp, setJustSignedUp] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { validationErrors, setValidationErrors, validate } =
     useJoinEventFormValidation();
@@ -95,9 +102,14 @@ const ManualSignupForm = ({
     }
   };
 
+  // Casual days only need to know who's coming: Player ID is optional and
+  // no contact info is asked for
+  const isCasual = isCasualEvent(eventData.eventData?.typeOfEvent);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (validate(formData).length > 0) return;
+    const options = { optionalPlayerId: isCasual, skipContact: isCasual };
+    if (validate(formData, options).length > 0) return;
 
     setIsSubmitting(true);
     try {
@@ -108,19 +120,14 @@ const ManualSignupForm = ({
         return;
       }
 
-      const maxPlayers = Number(eventSnap.data().eventData.maxPlayerCount);
+      const maxPlayers = getMaxPlayers(eventSnap.data().eventData);
       const result = await registerSinglePlayer(eventRef, formData, maxPlayers);
 
       setPopUpMessage(result.message);
       setShowPopUpMessage(true);
       if (result.alreadyRegistered) return;
 
-      if (
-        result.active &&
-        DECK_LIST_EVENT_TYPES.includes(eventData.eventData?.typeOfEvent)
-      ) {
-        setDeckListLink(`/event/${eventId}/deck-list-submit`);
-      }
+      if (result.active) setJustSignedUp(true);
       setFormData(EMPTY_FORM);
     } catch (error) {
       console.error("Error joining event:", error);
@@ -159,8 +166,29 @@ const ManualSignupForm = ({
     </div>
   );
 
+  const deckListOpen =
+    DECK_LIST_EVENT_TYPES.includes(eventData.eventData?.typeOfEvent) &&
+    !isDeckListDeadlinePassed(eventData.eventData?.eventDate);
+
+  const deckListBanner = (atTop) => (
+    <div
+      className={`${styles.deckListLinkBanner} ${atTop ? styles.deckListLinkBannerTop : ""}`}
+    >
+      <p className={styles.deckListLinkText}>
+        {atTop
+          ? "Dette eventet krever deckliste. Allerede påmeldt? Lever den her:"
+          : "Dette eventet krever deckliste. Lever den her:"}
+      </p>
+      <a href={`/event/${eventId}/deck-list-submit`} className={styles.deckListLinkBtn}>
+        Lever deckliste
+      </a>
+    </div>
+  );
+
   return (
     <div className={embedded ? styles.embeddedWrapper : styles.wrapper}>
+      {deckListOpen && alwaysShowDeckList && deckListBanner(true)}
+
       <form
         className={embedded ? styles.formEmbedded : styles.form}
         noValidate
@@ -175,7 +203,7 @@ const ManualSignupForm = ({
               className={styles.label}
               title="Player ID er tildelt via Pokèmon Play!"
             >
-              Player ID *
+              {isCasual ? "Player ID (valgfritt)" : "Player ID *"}
             </label>
             <div className={styles.searchBarContainer}>
               <input
@@ -183,7 +211,11 @@ const ManualSignupForm = ({
                 name="playerId"
                 id="playerId"
                 className={styles.input}
-                placeholder="Kan søke om du har spilt hos oss før"
+                placeholder={
+                  isCasual
+                    ? "Fyll gjerne inn om du har en"
+                    : "Kan søke om du har spilt hos oss før"
+                }
                 maxLength={20}
                 value={formData.playerId}
                 onChange={handleChange}
@@ -203,6 +235,9 @@ const ManualSignupForm = ({
           {renderTextField("firstName", "Fornavn *", { placeholder: "John", maxLength: 50 })}
           {renderTextField("lastName", "Etternavn *", { placeholder: "Doe", maxLength: 50 })}
           {renderTextField("birthYear", "Fødselsår *", { placeholder: "YYYY", maxLength: 4 })}
+          {/* Contact info only for tournaments (waitlist etc.) */}
+          {!isCasual && (
+            <>
           {renderTextField("email", "E-post *", {
             type: "email",
             autoComplete: "email",
@@ -232,6 +267,8 @@ const ManualSignupForm = ({
               ikke offentlig.
             </p>
           </div>
+            </>
+          )}
 
           <div className={styles.groupContainer}>
             <Button className={styles.submitButton} type="submit" disabled={isSubmitting}>
@@ -247,16 +284,7 @@ const ManualSignupForm = ({
         </fieldset>
       </form>
 
-      {deckListLink && (
-        <div className={styles.deckListLinkBanner}>
-          <p className={styles.deckListLinkText}>
-            Dette eventet krever deckliste. Lever den her:
-          </p>
-          <a href={deckListLink} className={styles.deckListLinkBtn}>
-            Lever deckliste
-          </a>
-        </div>
-      )}
+      {deckListOpen && justSignedUp && !alwaysShowDeckList && deckListBanner(false)}
     </div>
   );
 };

@@ -25,8 +25,17 @@ const formatEventDate = (str) => {
   return parts[0].length === 4 ? parts.reverse().join(".") : parts.join(".");
 };
 
+// Casual-day sign-ups without a Player ID. A logged-in account's members get
+// the fixed ID "guest-<uid>" (self) or "guest-<uid>-<familyMemberId>".
+const GUEST_ID_PREFIX = "guest-";
+const isGuestId = (id) => String(id ?? "").startsWith(GUEST_ID_PREFIX);
+
 /** Is this Player ID the account holder's own, or one of their family members'? */
 const accountOwnsPlayer = async (uid, playerId) => {
+  if (isGuestId(playerId)) {
+    const own = `${GUEST_ID_PREFIX}${uid}`;
+    return playerId === own || playerId.startsWith(`${own}-`);
+  }
   const userSnap = await db.doc(`users/${uid}`).get();
   if (userSnap.get("playerId")?.trim() === playerId) return true;
   const family = await db
@@ -40,6 +49,15 @@ const accountOwnsPlayer = async (uid, playerId) => {
 const getPlayer = async (playerId) => {
   const snap = await db.collection("players").where("playerId", "==", playerId).limit(1).get();
   return snap.empty ? null : snap.docs[0].data();
+};
+
+const getRemovedGuest = async (eventRef, playerId) => {
+  const snap = await eventRef
+    .collection("removedPlayers")
+    .where("playerId", "==", playerId)
+    .limit(1)
+    .get();
+  return snap.empty ? null : (snap.docs[0].get("guest") ?? null);
 };
 
 const postToDiscord = async (content) => {
@@ -109,6 +127,8 @@ export const withdrawFromEvent = onCall(
     }
 
     const now = FieldValue.serverTimestamp();
+    // A guest's name lives on the sign-up itself: keep it
+    const guest = [...activeSnap.docs, ...waitSnap.docs][0].get("guest") ?? null;
     const batch = db.batch();
     [...activeSnap.docs, ...waitSnap.docs, ...removedSnap.docs].forEach((d) =>
       batch.delete(d.ref),
@@ -118,6 +138,7 @@ export const withdrawFromEvent = onCall(
       joinedAt: now,
       removedBy: "self",
       removedByUid: uid,
+      ...(guest && { guest }),
     });
     batch.set(db.collection("withdrawals").doc(), {
       playerId,
@@ -143,8 +164,13 @@ export const withdrawFromEvent = onCall(
  */
 const notifyRemoval = async ({ eventRef, eventData, playerId, fromList, removedBy }) => {
   try {
-    const player = await getPlayer(playerId);
-    const who = `**${fullName(player, playerId)}** (${playerId})`;
+    // Guests have no player document; their name is on the removed sign-up
+    const player = isGuestId(playerId)
+      ? await getRemovedGuest(eventRef, playerId)
+      : await getPlayer(playerId);
+    const who = isGuestId(playerId)
+      ? `**${fullName(player, playerId)}** (uten Player ID)`
+      : `**${fullName(player, playerId)}** (${playerId})`;
     const event =
       `**${eventData.eventTitle ?? "et event"}** ${formatEventDate(eventData.eventDate)}` +
       ` (${LIST_LABELS[fromList] ?? "påmeldt"})`;
@@ -159,13 +185,17 @@ const notifyRemoval = async ({ eventRef, eventData, playerId, fromList, removedB
         eventRef.collection("activePlayersList").count().get(),
         eventRef.collection("waitListedPlayers").orderBy("joinedAt").limit(1).get(),
       ]);
-      const max = eventData.maxPlayerCount ?? "?";
-      lines.push(`Aktive spillere nå: ${activeCount.data().count}/${max}.`);
+      const max = Number(eventData.maxPlayerCount) || 0;
+      const count = activeCount.data().count;
+      // Casual days may have no limit, and then no waitlist either
+      lines.push(max ? `Aktive spillere nå: ${count}/${max}.` : `Påmeldte nå: ${count}.`);
       if (!waitlist.empty) {
-        const nextId = waitlist.docs[0].get("playerId");
-        const next = await getPlayer(nextId);
-        lines.push(`Neste på ventelisten: ${fullName(next, nextId)} (${nextId}).`);
-      } else {
+        const nextDoc = waitlist.docs[0];
+        const nextId = nextDoc.get("playerId");
+        const next = nextDoc.get("guest") ?? (await getPlayer(nextId));
+        const nextLabel = isGuestId(nextId) ? "uten Player ID" : nextId;
+        lines.push(`Neste på ventelisten: ${fullName(next, nextId)} (${nextLabel}).`);
+      } else if (max) {
         lines.push("Ventelisten er tom.");
       }
     }

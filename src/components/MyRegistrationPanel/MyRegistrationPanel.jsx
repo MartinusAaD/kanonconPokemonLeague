@@ -12,6 +12,8 @@ import { getAuthContext } from "../../context/authContext";
 import { validateContact } from "../../utils/contactUtils";
 import {
   DECK_LIST_EVENT_TYPES,
+  getMaxPlayers,
+  isCasualEvent,
   isDeckListDeadlinePassed,
   registerSinglePlayer,
 } from "../../utils/eventRegistration";
@@ -49,8 +51,11 @@ const MyRegistrationPanel = ({
   );
   const deckDeadlinePassed = isDeckListDeadlinePassed(eventData.eventData?.eventDate);
 
+  // Casual days don't need contact info; tournaments need email + mobile
   const contactMissing =
-    !loading && Object.keys(validateContact(contact)).length > 0;
+    !loading &&
+    !isCasualEvent(eventData.eventData?.typeOfEvent) &&
+    Object.keys(validateContact(contact)).length > 0;
 
   const getStatus = (player) => {
     if (player.missingPlayerId) return { kind: "missingId" };
@@ -95,7 +100,7 @@ const MyRegistrationPanel = ({
         setPopUpMessage("Eventet finnes ikke.");
         return;
       }
-      const maxPlayers = Number(eventSnap.data().eventData.maxPlayerCount);
+      const maxPlayers = getMaxPlayers(eventSnap.data().eventData);
 
       const messages = [];
       for (const player of selectedToSignUp) {
@@ -223,7 +228,9 @@ const MyRegistrationPanel = ({
             {!player.familyMemberId && <span className={styles.selfTag}>Deg</span>}
           </span>
           <span className={styles.playerMeta}>
-            {player.playerId ? `ID ${player.playerId}` : "Ingen Player ID"}
+            {player.isGuest || !player.playerId
+              ? "Ingen Player ID"
+              : `ID ${player.playerId}`}
             {player.birthYear && ` · Født ${player.birthYear}`}
           </span>
         </span>

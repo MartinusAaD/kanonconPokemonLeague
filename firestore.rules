@@ -75,12 +75,13 @@ service cloud.firestore {
 
     match /playerContacts/{playerId} {
       allow read: if isAdmin();
+      // Either field may be missing: casual events don't require contact info
       allow create, update: if
         request.resource.data.keys().hasOnly(['email', 'phoneNumber', 'updatedAt']) &&
-        request.resource.data.email is string &&
-        request.resource.data.email.size() <= 100 &&
-        request.resource.data.phoneNumber is string &&
-        request.resource.data.phoneNumber.size() <= 30;
+        request.resource.data.get('email', '') is string &&
+        request.resource.data.get('email', '').size() <= 100 &&
+        request.resource.data.get('phoneNumber', '') is string &&
+        request.resource.data.get('phoneNumber', '').size() <= 30;
       allow delete: if isAdmin();
     }
 

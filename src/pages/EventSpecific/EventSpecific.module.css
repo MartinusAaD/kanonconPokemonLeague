@@ -153,20 +153,15 @@
   transform: translateY(0);
 }
 
-.errorInfoContainer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
+/* Casual days: signing up is optional */
+.casualInfo {
   width: 100%;
-  margin: var(--spacing-xl) 0;
-  padding: var(--spacing-large);
+  box-sizing: border-box;
+  margin: 0 0 var(--spacing-medium);
+  padding: var(--spacing-medium) var(--spacing-large);
   background: rgba(1, 142, 198, 0.08);
   border-radius: var(--border-radius-small);
   border-left: 4px solid var(--kanoncon-color-blue);
-}
-
-.errorInfo {
-  text-align: center;
   line-height: 1.6;
   color: var(--color-text);
 }
@@ -803,12 +798,6 @@
   .playerName {
     font-size: var(--font-size-xs);
     line-height: 1.2;
-  }
-
-  .featureButton {
-    width: 28px;
-    height: 28px;
-    font-size: 0.75rem;
   }
 }
 

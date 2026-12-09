@@ -7,8 +7,8 @@ export const useJoinEventFormValidation = () => {
   const validate = (values, options = {}) => {
     let newErrors = {};
 
-    // Player ID
-    if (!values.playerId?.trim()) {
+    // Player ID (optional on casual days)
+    if (!values.playerId?.trim() && !options.optionalPlayerId) {
       newErrors.playerId = "Player ID mangler.";
     }
 

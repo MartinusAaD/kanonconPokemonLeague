@@ -13,6 +13,7 @@ import { database } from "../../firestoreConfig";
 import { useEventCreateValidation } from "../../hooks/useEventCreateValidation";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import { isCasualEvent } from "../../utils/eventRegistration";
 
 // The rich-text editor is only needed here, so load it on demand
 const DescriptionEditor = lazy(() =>
@@ -33,7 +34,6 @@ const defaultEventData = {
 
 const DESCRIPTION_MAX_LENGTH = 2000;
 
-const NO_SIGNUP_EVENT_TYPES = ["casual", "casualTrade", "tradeDay"];
 const REGULAR_TIME_EVENT_TYPES = ["casual", "casualTrade", "tradeDay"];
 const REGISTRATION_TIME_EVENT_TYPES = [
   "preRelease",
@@ -49,7 +49,8 @@ const EventForm = () => {
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [descriptionLength, setDescriptionLength] = useState(0);
   const [descriptionError, setDescriptionError] = useState("");
-  const isNoSignupEvent = NO_SIGNUP_EVENT_TYPES.includes(eventData.typeOfEvent);
+  // Casual days: the player limit is optional (empty = no limit)
+  const isCasual = isCasualEvent(eventData.typeOfEvent);
   const isRegularTimeEvent = REGULAR_TIME_EVENT_TYPES.includes(
     eventData.typeOfEvent,
   );
@@ -105,7 +106,7 @@ const EventForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const errors = validate(eventData, isNoSignupEvent);
+    const errors = validate(eventData, { optionalMaxPlayers: isCasual });
     const descriptionTooLong = descriptionLength > DESCRIPTION_MAX_LENGTH;
     setDescriptionError(
       descriptionTooLong
@@ -301,15 +302,17 @@ const EventForm = () => {
             )}
 
             {/* Max Player Count */}
-            {!isNoSignupEvent && (
+            {eventData.typeOfEvent && (
               <div className={styles.groupContainer}>
                 <label htmlFor="maxPlayerCount" className={styles.label}>
-                  Maksimum Antall Spillere *
+                  {isCasual
+                    ? "Maksimum Antall Spillere (valgfritt)"
+                    : "Maksimum Antall Spillere *"}
                 </label>
                 <input
                   type="number"
                   className={styles.input}
-                  placeholder="00"
+                  placeholder={isCasual ? "Tomt = ingen grense" : "00"}
                   name="maxPlayerCount"
                   id="maxPlayerCount"
                   onChange={handleChange}

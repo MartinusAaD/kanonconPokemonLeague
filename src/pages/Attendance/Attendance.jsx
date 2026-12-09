@@ -59,7 +59,9 @@ const Attendance = () => {
     const init = async () => {
       // 1. Load player details into ref first
       const activeSnap = await getDocs(activeRef);
+      // Guests (no Player ID) carry their name on the sign-up itself
       const playerIds = activeSnap.docs
+        .filter((d) => !d.data().guest)
         .map((d) => d.data().playerId)
         .filter(Boolean);
 
@@ -83,7 +85,9 @@ const Attendance = () => {
           arrived: d.data().arrived || false,
           deckListReceived: d.data().deckListReceived || false,
           deckList: d.data().deckList || null,
-          ...playerDetailsRef.current[d.data().playerId],
+          ...(d.data().guest
+            ? { ...d.data().guest, isGuest: true }
+            : playerDetailsRef.current[d.data().playerId]),
         }));
 
         setPlayers(
@@ -222,7 +226,9 @@ const Attendance = () => {
                         {player.firstName} {player.lastName}
                       </p>
                       <div className={styles.playerInfoRow}>
-                        <div className={styles.playerId}>{player.playerId}</div>
+                        <div className={styles.playerId}>
+                          {player.isGuest ? "Uten Player ID" : player.playerId}
+                        </div>
                         <div className={styles.playerInfoDash}>-</div>
                         <div className={styles.birthYear}>
                           {player.birthYear}

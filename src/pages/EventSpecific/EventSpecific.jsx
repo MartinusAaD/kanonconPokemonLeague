@@ -34,6 +34,11 @@ import { useAccountProfile } from "../../hooks/useAccountPlayers";
 import { withdrawFromEvent } from "../../utils/withdrawals";
 import EventDescription from "../../components/EventDescription/EventDescription";
 import {
+  accountGuestId,
+  getMaxPlayers,
+  isCasualEvent,
+} from "../../utils/eventRegistration";
+import {
   daysUntilPurge,
   isEventDeleted,
   restoreEvent,
@@ -83,7 +88,9 @@ const PlayerRow = ({
         </p>
         {showFullName && (
           <div className={styles.playerInfoContainer}>
-            <p className={styles.playerInfoId}>{player.playerId}</p>
+            <p className={styles.playerInfoId}>
+              {player.isGuest ? "Uten Player ID" : player.playerId}
+            </p>
             <p className={styles.playerInfoDash}> - </p>
             <p className={styles.playerInfoBirthYear}>{player.birthYear}</p>
           </div>
@@ -120,12 +127,8 @@ const EventSpecific = () => {
 
   const { user, isAdmin, loading } = getAuthContext();
   // Players on this account (self + family) — the ones the user may withdraw
-  const accountProfile = useAccountProfile(user);
-  const ownPlayerIds = new Set(
-    accountProfile.players.filter((p) => p.playerId).map((p) => p.playerId),
-  );
+  const loadedAccountProfile = useAccountProfile(user);
   const [withdrawingId, setWithdrawingId] = useState(null);
-  const NO_SIGNUP_EVENT_TYPES = ["casual", "casualTrade", "tradeDay"];
   const REGULAR_TIME_EVENT_TYPES = ["casual", "casualTrade", "tradeDay"];
   const REGISTRATION_TIME_EVENT_TYPES = [
     "preRelease",
@@ -133,10 +136,33 @@ const EventSpecific = () => {
     "leagueCup",
     "casualTournament",
   ];
-  const isNoSignupEvent = NO_SIGNUP_EVENT_TYPES.includes(
-    eventData?.eventData?.typeOfEvent,
-  );
+  // Casual days: signing up just shows who's coming; the limit is optional
+  const isCasual = isCasualEvent(eventData?.eventData?.typeOfEvent);
+  const maxPlayers = getMaxPlayers(eventData?.eventData);
+  const hasLimit = maxPlayers !== Infinity;
   const isDeleted = isEventDeleted(eventData);
+
+  // On casual days, account members without a Player ID can sign up too,
+  // under a fixed guest ID for this account
+  const accountProfile =
+    isCasual && user
+      ? {
+          ...loadedAccountProfile,
+          players: loadedAccountProfile.players.map((p) =>
+            p.missingPlayerId
+              ? {
+                  ...p,
+                  playerId: accountGuestId(user.uid, p.familyMemberId),
+                  missingPlayerId: false,
+                  isGuest: true,
+                }
+              : p,
+          ),
+        }
+      : loadedAccountProfile;
+  const ownPlayerIds = new Set(
+    accountProfile.players.filter((p) => p.playerId).map((p) => p.playerId),
+  );
 
   // Intersection Observer for scroll animations
   const observerRef = useRef(null);
@@ -224,8 +250,9 @@ const EventSpecific = () => {
     };
 
     const fetchFullPlayers = async (playerDocs) => {
-      const playerIds = playerDocs.map((p) => p.playerId);
-      if (playerIds.length === 0) return [];
+      if (playerDocs.length === 0) return [];
+      // Guests (no Player ID) carry their name on the sign-up itself
+      const playerIds = playerDocs.filter((p) => !p.guest).map((p) => p.playerId);
 
       const fullPlayers = [];
       for (const chunk of chunkArray(playerIds, 10)) {
@@ -238,7 +265,9 @@ const EventSpecific = () => {
       return playerDocs
         .sort((a, b) => a.joinedAt - b.joinedAt)
         .map((p) => {
-          const fp = fullPlayers.find((f) => f.playerId === p.playerId);
+          const fp = p.guest
+            ? { ...p.guest, playerId: p.playerId, isGuest: true }
+            : fullPlayers.find((f) => f.playerId === p.playerId);
           // Keep who removed the player (only set in removedPlayers) and
           // whether a deck list is handed in (only set in activePlayersList)
           return fp
@@ -273,6 +302,7 @@ const EventSpecific = () => {
                   joinedAt,
                   removedBy: data.removedBy,
                   hasDeckList: Boolean(data.deckList),
+                  guest: data.guest ?? null,
                 });
               }
             });
@@ -371,7 +401,12 @@ const EventSpecific = () => {
     fromSnap.docs.forEach((docSnap) => batch.delete(docSnap.ref));
     // Only add if not already in the target list (avoids duplicates)
     if (toSnap.empty) {
-      batch.set(doc(toRef, playerId), { playerId, joinedAt: new Date() });
+      const { guest } = fromSnap.docs[0].data();
+      batch.set(doc(toRef, playerId), {
+        playerId,
+        joinedAt: new Date(),
+        ...(guest && { guest }), // keep a guest's name
+      });
     }
     await batch.commit();
   };
@@ -380,10 +415,7 @@ const EventSpecific = () => {
   const handleMoveToActive = async (playerId) => {
     if (!eventData) return;
 
-    const maxCount = Number(eventData.eventData.maxPlayerCount);
-    const activeCount = activePlayers.length;
-
-    if (activeCount >= maxCount) {
+    if (activePlayers.length >= maxPlayers) {
       setFullEventMessage(playerId);
       setTimeout(() => setFullEventMessage(null), 2500);
       return;
@@ -509,7 +541,8 @@ const EventSpecific = () => {
   const renderProfessorButtons = (player, { moveButton, moveToRemoved }) => (
     <div className={styles.buttonContainer}>
       {moveButton}
-      <EditButton id={player.playerId} documentType={"PLAYER"} />
+      {/* Guests have no player profile to edit */}
+      {!player.isGuest && <EditButton id={player.playerId} documentType={"PLAYER"} />}
       <DeleteButton
         collectionName={"events"}
         id={id}
@@ -576,7 +609,6 @@ const EventSpecific = () => {
     );
   }
 
-  const maxPlayerCount = Number(eventData?.eventData?.maxPlayerCount) || 0;
   const timeInfo = fixTimeInfo(eventData?.eventData);
 
   return (
@@ -618,13 +650,13 @@ const EventSpecific = () => {
               </p>
               <p>{fixDateInTitle(eventData.eventData?.eventDate)}</p>
               {timeInfo && <p>{timeInfo}</p>}
-              {!isNoSignupEvent && (
-                <p className={styles.eventCapacity}>
-                  {activePlayers.length}/{maxPlayerCount} plasser tatt
-                  {waitListPlayers.length > 0 &&
-                    ` · ${waitListPlayers.length} på venteliste`}
-                </p>
-              )}
+              <p className={styles.eventCapacity}>
+                {hasLimit
+                  ? `${activePlayers.length}/${maxPlayers} plasser tatt`
+                  : `${activePlayers.length} påmeldt`}
+                {waitListPlayers.length > 0 &&
+                  ` · ${waitListPlayers.length} på venteliste`}
+              </p>
               <EventDescription text={eventData.eventData?.description} />
             </div>
 
@@ -669,14 +701,13 @@ const EventSpecific = () => {
 
             {/* ── 3. Sign up / my registration ── */}
             <div className={styles.fadeInDelay1}>
-              {isNoSignupEvent ? (
-                <section className={styles.errorInfoContainer}>
-                  <span className={styles.errorInfo}>
-                    Dette er eit event uten påmelding – alle er velkomne til å
-                    møte opp!
-                  </span>
-                </section>
-              ) : user ? (
+              {isCasual && !isClosed && (
+                <p className={styles.casualInfo}>
+                  Alle er velkomne, også uten påmelding! Meld deg gjerne på
+                  likevel, så vet vi hvor mange som kommer.
+                </p>
+              )}
+              {user ? (
                 <MyRegistrationPanel
                   eventId={id}
                   eventData={eventData}
@@ -696,28 +727,32 @@ const EventSpecific = () => {
                     eventData={eventData}
                     setShowPopUpMessage={setShowPopUpMessage}
                     setPopUpMessage={setPopUpMessage}
+                    alwaysShowDeckList
                   />
                 )
               )}
             </div>
 
             {/* ── 4. Player lists ── */}
-            {!isNoSignupEvent && (
               <div className={`${styles.playerRoosterWrapper} ${styles.fadeInDelay2}`}>
                 {/* Active Players */}
                 <div className={styles.playerRoosterContainer}>
                   <div className={styles.sectionHeader}>
                     <h2 className={styles.playerRoosterHeading}>
-                      Aktive Spillere ({activePlayers.length}/{maxPlayerCount})
+                      {hasLimit
+                        ? `Aktive Spillere (${activePlayers.length}/${maxPlayers})`
+                        : `Påmeldte (${activePlayers.length})`}
                     </h2>
-                    <div className={styles.progressBarContainer}>
-                      <div
-                        className={styles.progressBar}
-                        style={{
-                          width: `${Math.min(100, (activePlayers.length / (maxPlayerCount || 1)) * 100)}%`,
-                        }}
-                      />
-                    </div>
+                    {hasLimit && (
+                      <div className={styles.progressBarContainer}>
+                        <div
+                          className={styles.progressBar}
+                          style={{
+                            width: `${Math.min(100, (activePlayers.length / maxPlayers) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
                   <ul className={styles.list}>
                     {activePlayers.length > 0 ? (
@@ -736,7 +771,8 @@ const EventSpecific = () => {
                               {isAdmin &&
                                 renderProfessorButtons(player, {
                                   moveToRemoved: true,
-                                  moveButton: (
+                                  // No limit = no waitlist to move to
+                                  moveButton: hasLimit && (
                                     <Button
                                       className={styles.featureButton}
                                       ariaLabel="Flytt til ventelisten"
@@ -767,7 +803,8 @@ const EventSpecific = () => {
                   </ul>
                 </div>
 
-                {/* Waiting List */}
+                {/* Waiting List (only with a limit, or if someone is still on it) */}
+                {(hasLimit || waitListPlayers.length > 0) && (
                 <div className={styles.playerRoosterContainer}>
                   <div className={styles.sectionHeader}>
                     <h2 className={styles.playerRoosterHeading}>Venteliste</h2>
@@ -833,6 +870,7 @@ const EventSpecific = () => {
                     )}
                   </ul>
                 </div>
+                )}
 
                 {/* Removed Players — admin only */}
                 {isAdmin && (
@@ -880,10 +918,8 @@ const EventSpecific = () => {
                   </div>
                 )}
               </div>
-            )}
 
             {/* ── 5. Help ── */}
-            {!isNoSignupEvent && (
               <p className={styles.helpFooter}>
                 Problemer med påmeldingen? Si ifra til en av Kanoncons
                 Professorer, eller send en e-post til{" "}
@@ -895,7 +931,6 @@ const EventSpecific = () => {
                 </a>
                 , så ordner vi det!
               </p>
-            )}
           </>
         ) : (
           <p>Event ikke funnet.</p>

@@ -11,6 +11,7 @@ import { faCircleCheck, faEye, faEyeSlash, faUsers } from "@fortawesome/free-sol
 import { getAuthContext } from "../../context/authContext";
 import LoadingTimeout from "../LoadingTimeout/LoadingTimeout";
 import { isEventDeleted } from "../../utils/eventDeletion";
+import { isCasualEvent } from "../../utils/eventRegistration";
 
 const LOADING_TIMEOUT_MS = 10000;
 
@@ -125,8 +126,8 @@ const DeckListCardStatus = ({ eventId, navigate }) => {
   );
 };
 
-// Active players out of max, e.g. "12/32 spillere". Uses a count query so
-// no player documents are downloaded.
+// Active players out of max, e.g. "12/32 spillere", or "5 påmeldt" when the
+// event has no limit. Uses a count query so no player documents are downloaded.
 const PlayerCount = ({ eventId, maxPlayerCount }) => {
   const [count, setCount] = useState(null);
 
@@ -139,6 +140,16 @@ const PlayerCount = ({ eventId, maxPlayerCount }) => {
   }, [eventId]);
 
   if (count === null) return null;
+
+  if (!maxPlayerCount) {
+    if (count === 0) return null;
+    return (
+      <p className={styles.playerCount}>
+        <FontAwesomeIcon icon={faUsers} /> {count} påmeldt
+      </p>
+    );
+  }
+
   const isFull = count >= maxPlayerCount;
 
   return (
@@ -328,7 +339,7 @@ const EventList = memo(({ events, status, isAdmin, limit }) => {
                   <p>{formatDate(data.eventDate)}</p>
                   {formatTimeInfo(data) && <p>{formatTimeInfo(data)}</p>}
                 </div>
-                {maxPlayerCount > 0 && (
+                {(maxPlayerCount > 0 || isCasualEvent(data.typeOfEvent)) && (
                   <PlayerCount eventId={item.id} maxPlayerCount={maxPlayerCount} />
                 )}
               </div>

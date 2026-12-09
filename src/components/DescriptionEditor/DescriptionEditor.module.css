@@ -87,9 +87,13 @@
   transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
 }
 
-.toolButton:hover {
-  border-color: var(--kanoncon-color-blue);
-  transform: scale(1.08);
+/* Only on real pointers: touch screens keep :hover after a tap, which
+   made a button look switched on after it was switched off */
+@media (hover: hover) {
+  .toolButton:hover {
+    border-color: var(--kanoncon-color-blue);
+    transform: scale(1.08);
+  }
 }
 
 /* Formatting is on where the cursor is */

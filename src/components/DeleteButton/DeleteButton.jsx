@@ -73,6 +73,7 @@ const DeleteButton = ({
           "removedPlayers",
         ];
         let fromList = null; // which sign-up list the player was removed from
+        let guest = null; // name of a sign-up without Player ID, kept when moved
         for (const sub of subCollections) {
           const subColRef = collection(eventRef, sub);
           const q = query(subColRef, where("playerId", "==", playerData));
@@ -82,6 +83,7 @@ const DeleteButton = ({
             fromList = sub;
           }
           for (const playerDoc of snapshot.docs) {
+            guest = guest ?? playerDoc.data().guest ?? null;
             await deleteDoc(doc(subColRef, playerDoc.id));
           }
         }
@@ -94,6 +96,7 @@ const DeleteButton = ({
             joinedAt: new Date(),
             removedBy: "admin",
             removedByUid: user?.uid ?? null,
+            ...(guest && { guest }),
           });
 
           // Count it in the withdrawal statistics and tell the professors' Discord

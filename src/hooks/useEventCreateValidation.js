@@ -11,7 +11,8 @@ const REGISTRATION_TIME_EVENT_TYPES = [
 export const useEventCreateValidation = () => {
   const [validationErrors, setValidationErrors] = useState({});
 
-  const validate = (values, skipMaxPlayerCount = false) => {
+  // optionalMaxPlayers: an empty limit is allowed (casual days = no limit)
+  const validate = (values, { optionalMaxPlayers = false } = {}) => {
     let newErrors = {};
 
     // Event Title
@@ -47,10 +48,13 @@ export const useEventCreateValidation = () => {
     }
 
     // maxPlayerCount
-    if (!skipMaxPlayerCount) {
-      if (!values.maxPlayerCount?.trim()) {
+    const maxPlayers = String(values.maxPlayerCount ?? "").trim();
+    if (!maxPlayers) {
+      if (!optionalMaxPlayers) {
         newErrors.maxPlayerCount = "Maks antall spillere er ikke satt.";
-      } else if (isNaN(values.maxPlayerCount)) {
+      }
+    } else {
+      if (isNaN(values.maxPlayerCount)) {
         newErrors.maxPlayerCount = "Maks antall spillere må være eit tall.";
       } else if (Number(values.maxPlayerCount) <= 0) {
         newErrors.maxPlayerCount = "Maks antall spillere må være større enn 0.";

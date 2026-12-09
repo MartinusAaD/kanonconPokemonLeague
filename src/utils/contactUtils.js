@@ -37,14 +37,33 @@ export const validateContact = ({ email, phoneNumber }) => {
   return errors;
 };
 
-/** Create or overwrite the contact info for a player ID */
-export const saveContact = (playerId, { email, phoneNumber }) => {
+/**
+ * Save the contact info for a player ID. Overwrites by default.
+ * keepExisting: only write the fields that are filled in and keep the rest,
+ * so a blank field never wipes what the player gave for another event.
+ */
+export const saveContact = (playerId, { email, phoneNumber }, { keepExisting = false } = {}) => {
   if (!playerId) return Promise.resolve();
-  return setDoc(doc(database, CONTACTS, String(playerId).trim()), {
-    email: String(email ?? "").trim(),
-    phoneNumber: normalizePhone(phoneNumber),
-    updatedAt: serverTimestamp(),
-  });
+  const ref = doc(database, CONTACTS, String(playerId).trim());
+  const cleanEmail = String(email ?? "").trim();
+  const cleanPhone = normalizePhone(phoneNumber);
+
+  if (!keepExisting) {
+    return setDoc(ref, {
+      email: cleanEmail,
+      phoneNumber: cleanPhone,
+      updatedAt: serverTimestamp(),
+    });
+  }
+  return setDoc(
+    ref,
+    {
+      ...(cleanEmail && { email: cleanEmail }),
+      ...(cleanPhone && { phoneNumber: cleanPhone }),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  );
 };
 
 /** Admin only — returns { email, phoneNumber } or null */

@@ -197,6 +197,12 @@
   box-sizing: border-box;
 }
 
+/* Permanent banner for guests, above the form */
+.deckListLinkBannerTop {
+  margin-top: 0;
+  margin-bottom: 1rem;
+}
+
 .deckListLinkText {
   margin: 0;
   font-size: 0.95rem;

@@ -14,11 +14,14 @@
   transition: border-color 0.15s ease, transform 0.15s ease;
 }
 
-.trigger:hover {
-  transform: scale(1.08);
+/* Hover only on real pointers: touch screens keep :hover after a tap */
+@media (hover: hover) {
+  .trigger:hover {
+    transform: scale(1.08);
+    border-color: var(--kanoncon-color-blue);
+  }
 }
 
-.trigger:hover,
 .trigger[aria-expanded="true"] {
   border-color: var(--kanoncon-color-blue);
 }
