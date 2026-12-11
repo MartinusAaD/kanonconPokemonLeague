@@ -7,22 +7,18 @@ import { useJoinEventFormValidation } from "../../hooks/useJoinEventFormValidati
 import Button from "../Button/Button";
 import BackButton from "../BackButton/BackButton";
 import {
-  addDoc,
-  collection,
-  doc,
-  getDocs,
-  query,
-  serverTimestamp,
-  updateDoc,
-  where,
-} from "firebase/firestore";
-import { database } from "../../firestoreConfig";
+  addPlayer,
+  getPlayer,
+  renamePlayerIdInEvents,
+  renamePlayerIdInUsers,
+  updatePlayerDoc,
+} from "../../services/players";
 import { useLocation, useParams } from "react-router-dom";
 import {
   getContact,
   saveContact,
   validateContact,
-} from "../../utils/contactUtils";
+} from "../../services/contacts";
 
 const EMPTY_FORM = {
   playerId: "",
@@ -62,17 +58,12 @@ const PlayerForm = () => {
       if (!id) return;
 
       try {
-        const playersRef = collection(database, "players");
-        const q = query(playersRef, where("playerId", "==", id)); // use correct field name
-        const snapshot = await getDocs(q);
-
-        if (snapshot.empty) {
-          console.log("No player with this ID was found");
+        const docData = await getPlayer(id);
+        if (!docData) {
+          console.warn("No player with this ID was found");
           return;
         }
-
-        const docData = snapshot.docs[0].data(); // <- use this
-        setDocId(snapshot.docs[0].id);
+        setDocId(docData.id);
         setOriginalPlayerId(docData.playerId ?? "");
 
         // Contact info lives in the private playerContacts collection
@@ -145,13 +136,8 @@ const PlayerForm = () => {
 
         // Check new ID isn't already taken by a different player doc
         if (playerIdChanged) {
-          const existing = await getDocs(
-            query(
-              collection(database, "players"),
-              where("playerId", "==", newPlayerId),
-            ),
-          );
-          if (!existing.empty && existing.docs[0].id !== docId) {
+          const existing = await getPlayer(newPlayerId);
+          if (existing && existing.id !== docId) {
             setFeedbackMessage("Denne Player ID-en er allerede i bruk!");
             return;
           }
@@ -159,43 +145,13 @@ const PlayerForm = () => {
 
         // Cascade first — before touching the player doc so nothing ends up inconsistent
         if (playerIdChanged) {
-          const eventsSnap = await getDocs(collection(database, "events"));
-          for (const eventDoc of eventsSnap.docs) {
-            for (const subName of [
-              "activePlayersList",
-              "waitListedPlayers",
-              "removedPlayers",
-            ]) {
-              const subRef = collection(
-                database,
-                "events",
-                eventDoc.id,
-                subName,
-              );
-              const snap = await getDocs(
-                query(subRef, where("playerId", "==", originalPlayerId)),
-              );
-              for (const d of snap.docs) {
-                await updateDoc(d.ref, { playerId: newPlayerId });
-              }
-            }
-          }
-
-          // Cascade: update playerId in users collection if the old ID was claimed
-          const usersSnap = await getDocs(
-            query(
-              collection(database, "users"),
-              where("playerId", "==", originalPlayerId),
-            ),
-          );
-          for (const d of usersSnap.docs) {
-            await updateDoc(d.ref, { playerId: newPlayerId });
-          }
+          await renamePlayerIdInEvents(originalPlayerId, newPlayerId);
+          // ...and on the account that has the old ID as its own
+          await renamePlayerIdInUsers(originalPlayerId, newPlayerId);
         }
 
         // Update the player document only after cascade succeeds
-        const playersRef = doc(database, "players", docId!);
-        await updateDoc(playersRef, playerFields);
+        await updatePlayerDoc(docId!, playerFields);
         if (hasContact) await saveContact(newPlayerId, formData);
 
         if (playerIdChanged) {
@@ -204,10 +160,8 @@ const PlayerForm = () => {
 
         setFeedbackMessage("Spiller er oppdatert!");
       } else {
-        await addDoc(collection(database, "players"), {
-          ...playerFields,
-          joinedAt: serverTimestamp(),
-        });
+        const { playerId, ...details } = playerFields;
+        await addPlayer(playerId, details);
         if (hasContact) await saveContact(playerFields.playerId, formData);
         setFeedbackMessage("Spiller er lagt til!");
       }

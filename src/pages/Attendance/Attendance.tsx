@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./Attendance.module.css";
-import { database, storage } from "../../firestoreConfig";
-import { ref, getDownloadURL } from "firebase/storage";
-import DeckCheckPicker from "../../components/DeckCheckPicker/DeckCheckPicker";
 import {
-  collection,
-  doc,
-  getDocs,
-  onSnapshot,
-  query,
-  updateDoc,
-  where,
-} from "firebase/firestore";
+  getListEntries,
+  setAttendanceField,
+  subscribeEvent,
+  subscribeList,
+} from "../../services/events";
+import { getPlayersByIds } from "../../services/players";
+import { withFileUrl } from "../../services/deckSubmissions";
+import DeckCheckPicker from "../../components/DeckCheckPicker/DeckCheckPicker";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuthContext } from "../../context/authContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -20,19 +17,9 @@ import { toMs } from "../../utils/time";
 import type {
   AttendancePlayer,
   DeckListModal,
-  EventDoc,
   EventWithId,
   PlayerDoc,
-  PlayerListEntry,
 } from "../../types";
-
-const chunkArray = <T,>(array: T[], size: number) => {
-  const result: T[][] = [];
-  for (let i = 0; i < array.length; i += size) {
-    result.push(array.slice(i, i + size));
-  }
-  return result;
-};
 
 const Attendance = () => {
   // The route always has an :id
@@ -50,10 +37,8 @@ const Attendance = () => {
   // Real-time event metadata
   useEffect(() => {
     if (!id) return;
-    const unsub = onSnapshot(doc(database, "events", id), (snapshot) => {
-      if (snapshot.exists()) {
-        setEventData({ id: snapshot.id, ...(snapshot.data() as EventDoc) });
-      }
+    const unsub = subscribeEvent(id, (event) => {
+      if (event) setEventData(event);
     });
     return () => unsub();
   }, [id]);
@@ -62,36 +47,26 @@ const Attendance = () => {
   useEffect(() => {
     if (!id) return;
 
-    const activeRef = collection(database, "events", id, "activePlayersList");
-    const playersRef = collection(database, "players");
     let unsub = () => {};
 
     const init = async () => {
       // 1. Load player details into ref first
-      const activeSnap = await getDocs(activeRef);
+      const activeEntries = await getListEntries(id, "activePlayersList");
       // Guests (no Player ID) carry their name on the sign-up itself
-      const playerIds = activeSnap.docs
-        .map((d) => d.data() as PlayerListEntry)
+      const playerIds = activeEntries
         .filter((entry) => !entry.guest)
         .map((entry) => entry.playerId)
         .filter(Boolean);
 
-      if (playerIds.length > 0) {
-        for (const chunk of chunkArray(playerIds, 10)) {
-          const q = query(playersRef, where("playerId", "in", chunk));
-          const snap = await getDocs(q);
-          snap.docs.forEach((d) => {
-            const player = d.data() as PlayerDoc;
-            playerDetailsRef.current[player.playerId] = player;
-          });
-        }
-      }
+      const details = await getPlayersByIds(playerIds);
+      details.forEach((player) => {
+        playerDetailsRef.current[player.playerId] = player;
+      });
 
       // 2. Now start listener — ref is guaranteed populated
       setDataLoading(false);
-      unsub = onSnapshot(activeRef, (snap) => {
-        const activeDocs = snap.docs.map((d): AttendancePlayer => {
-          const entry = d.data() as PlayerListEntry;
+      unsub = subscribeList(id, "activePlayersList", (entries) => {
+        const activeDocs = entries.map((entry): AttendancePlayer => {
           // May be missing: a sign-up whose player is not in the register
           const person: Partial<PlayerDoc> & { isGuest?: boolean } | undefined = entry.guest
             ? { ...entry.guest, isGuest: true }
@@ -101,7 +76,7 @@ const Attendance = () => {
             firstName: "",
             lastName: "",
             ...person,
-            docId: d.id,
+            docId: entry.docId,
             playerId: entry.playerId,
             joinedAt: (toMs(entry.joinedAt) ?? 0) / 1000,
             arrived: entry.arrived || false,
@@ -137,8 +112,7 @@ const Attendance = () => {
         p.docId === docId ? { ...p, [field]: !currentValue } : p,
       ),
     );
-    const ref = doc(database, "events", id, "activePlayersList", docId);
-    await updateDoc(ref, { [field]: !currentValue });
+    await setAttendanceField(id, docId, field, !currentValue);
   };
 
   if (loading) return null;
@@ -278,12 +252,7 @@ const Attendance = () => {
                         onClick={async () => {
                           const dl = player.deckList;
                           if (!dl) return;
-                          if (dl.type === "file" && !dl.fileUrl && dl.filePath) {
-                            const url = await getDownloadURL(ref(storage, dl.filePath));
-                            setDeckModal({ firstName: player.firstName, lastName: player.lastName, deckList: { ...dl, fileUrl: url } });
-                          } else {
-                            setDeckModal({ firstName: player.firstName, lastName: player.lastName, deckList: dl });
-                          }
+                          setDeckModal({ firstName: player.firstName, lastName: player.lastName, deckList: await withFileUrl(dl) });
                         }}
                         aria-label="Se dekksliste"
                         title="Se dekksliste"

@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import { database } from "../firestoreConfig";
-import { doc, getDoc, getDocs, collection } from "firebase/firestore";
+import { getUser, listFamilyMembers } from "../services/users";
 import type { User } from "firebase/auth";
 import type { AccountPlayer, Contact, UserDoc } from "../types";
 
@@ -22,8 +21,7 @@ export const fetchAccountProfile = async (
   uid: string,
   fallbackEmail: string | null = "",
 ): Promise<AccountProfile> => {
-  const userSnap = await getDoc(doc(database, "users", uid));
-  const userData: UserDoc = userSnap.exists() ? (userSnap.data() as UserDoc) : {};
+  const userData: UserDoc = (await getUser(uid)) ?? {};
   const toPlayer = (data: PersonFields, familyMemberId: string | null): AccountPlayer => ({
     playerId: data.playerId?.trim() || "",
     firstName: data.firstName || "",
@@ -33,9 +31,11 @@ export const fetchAccountProfile = async (
     missingPlayerId: !data.playerId?.trim(),
   });
 
-  const players = [toPlayer(userData, null)];
-  const fmSnap = await getDocs(collection(database, "users", uid, "familyMembers"));
-  fmSnap.forEach((d) => players.push(toPlayer(d.data() as PersonFields, d.id)));
+  const family = await listFamilyMembers(uid);
+  const players = [
+    toPlayer(userData, null),
+    ...family.map((member) => toPlayer(member, member.id)),
+  ];
 
   return {
     players,

@@ -1,7 +1,7 @@
 import { collection, collectionGroup, getDocs } from "firebase/firestore";
 import { database } from "../firestoreConfig";
 import { isEventDeleted } from "./eventDeletion";
-import { toMs } from "./time";
+import { toMs } from "../utils/time";
 import type {
   EventDoc,
   PlayerDoc,

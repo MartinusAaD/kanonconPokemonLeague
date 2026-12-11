@@ -14,10 +14,9 @@ import {
   faEye,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
-import { database, storage } from "../../firestoreConfig";
-import { ref, getDownloadURL } from "firebase/storage";
-import { doc, onSnapshot, updateDoc } from "firebase/firestore";
-import type { AttendancePlayer, DeckListModal, EventDoc } from "../../types";
+import { saveDeckCheck, subscribeEvent } from "../../services/events";
+import { withFileUrl } from "../../services/deckSubmissions";
+import type { AttendancePlayer, DeckListModal } from "../../types";
 
 type Phase = "loading" | "idle" | "spinning" | "revealing" | "done";
 
@@ -71,12 +70,12 @@ const DeckCheckPicker = ({
   // Persist current picks to the event document
   const savePicks = (ids: string[]) => {
     if (!eventId) return;
-    updateDoc(doc(database, "events", eventId), { deckCheckPicks: ids });
+    saveDeckCheck(eventId, { picks: ids });
   };
 
   const saveDone = (ids: Set<string>) => {
     if (!eventId) return;
-    updateDoc(doc(database, "events", eventId), { deckCheckDone: [...ids] });
+    saveDeckCheck(eventId, { done: [...ids] });
   };
 
   const toggleDone = (playerId: string) => {
@@ -95,17 +94,15 @@ const DeckCheckPicker = ({
       setPhase("idle");
       return;
     }
-    const eventRef = doc(database, "events", eventId);
     let initialised = false;
-    const unsub = onSnapshot(eventRef, (snap) => {
-      if (!snap.exists()) {
+    const unsub = subscribeEvent(eventId, (data) => {
+      if (!data) {
         if (!initialised) {
           initialised = true;
           setPhase("idle");
         }
         return;
       }
-      const data = snap.data() as EventDoc;
       const picks = data.deckCheckPicks ?? [];
       const done = data.deckCheckDone ?? [];
       if (!initialised) {
@@ -254,7 +251,7 @@ const DeckCheckPicker = ({
     setRerollingIndices(new Set());
     setDoneIds(new Set());
     if (eventId) {
-      updateDoc(doc(database, "events", eventId), { deckCheckPicks: [], deckCheckDone: [] });
+      saveDeckCheck(eventId, { picks: [], done: [] });
     }
   };
 
@@ -408,12 +405,7 @@ const DeckCheckPicker = ({
                       onClick={async () => {
                         const dl = player.deckList;
                         if (!dl) return;
-                        if (dl.type === "file" && !dl.fileUrl && dl.filePath) {
-                          const url = await getDownloadURL(ref(storage, dl.filePath));
-                          setDeckModal({ firstName: player.firstName, lastName: player.lastName, deckList: { ...dl, fileUrl: url } });
-                        } else {
-                          setDeckModal({ firstName: player.firstName, lastName: player.lastName, deckList: dl });
-                        }
+                        setDeckModal({ firstName: player.firstName, lastName: player.lastName, deckList: await withFileUrl(dl) });
                       }}
                       title="Se dekkliste"
                       aria-label="Se dekkliste"

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import styles from "./AdminDashboard.module.css";
-import { loadAdminStats } from "../../utils/adminStats";
-import type { AdminStats as AdminStatsData, StatRow } from "../../utils/adminStats";
+import { loadAdminStats } from "../../services/adminStats";
+import type { AdminStats as AdminStatsData, StatRow } from "../../services/adminStats";
 import type { ReactNode } from "react";
 
 const nb = (n: number | null | undefined) => Number(n ?? 0).toLocaleString("nb-NO");

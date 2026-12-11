@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faChevronDown,
@@ -8,7 +7,7 @@ import {
   faTrash,
 } from "@fortawesome/free-solid-svg-icons";
 import styles from "./DeletedEvents.module.css";
-import { database } from "../../firestoreConfig";
+import { subscribeDeletedEvents } from "../../services/events";
 import ConfirmDialog from "../ConfirmDialog/ConfirmDialog";
 import {
   EVENT_RETENTION_DAYS,
@@ -16,8 +15,8 @@ import {
   purgeEvent,
   purgeExpiredEvents,
   restoreEvent,
-} from "../../utils/eventDeletion";
-import type { EventDoc, EventWithId } from "../../types";
+} from "../../services/eventDeletion";
+import type { EventWithId } from "../../types";
 
 const formatEventDate = (str: string | undefined) => {
   if (!str) return "Ukjent dato";
@@ -39,18 +38,12 @@ const DeletedEvents = () => {
   const hasRunCleanup = useRef(false);
 
   useEffect(() => {
-    const deletedQuery = query(
-      collection(database, "events"),
-      where("deletedAt", "!=", null),
-    );
-    const unsubscribe = onSnapshot(
-      deletedQuery,
-      (snapshot) => {
-        const list = snapshot.docs.map((d) => ({ id: d.id, ...(d.data() as EventDoc) }));
+    const unsubscribe = subscribeDeletedEvents(
+      (list, fromServer) => {
         setEvents(list);
 
         // Remove events whose 7 days are up — once per page load
-        if (!hasRunCleanup.current && !snapshot.metadata.fromCache) {
+        if (!hasRunCleanup.current && fromServer) {
           hasRunCleanup.current = true;
           purgeExpiredEvents(list);
         }

@@ -1,5 +1,4 @@
 import {
-  addDoc,
   collection,
   deleteDoc,
   doc,
@@ -7,12 +6,11 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  updateDoc,
   where,
 } from "firebase/firestore";
 import { database } from "../firestoreConfig";
-import { saveContact } from "./contactUtils";
-import type { DocumentReference } from "firebase/firestore";
+import { saveContact } from "./contacts";
+import { upsertPlayer } from "./players";
 import type { EventData, PlayerListEntry } from "../types";
 
 /** What the sign-up forms collect for one person */
@@ -88,7 +86,7 @@ export const isDeckListDeadlinePassed = (eventDate: string | null | undefined) =
  * Returns { success: boolean, message: string, active?: boolean, alreadyRegistered?: boolean }
  */
 export const registerSinglePlayer = async (
-  eventRef: DocumentReference,
+  eventId: string,
   playerData: SignupPlayer,
   maxPlayers: number,
 ): Promise<RegisterResult> => {
@@ -102,6 +100,7 @@ export const registerSinglePlayer = async (
     await savePlayer({ playerId, firstName, lastName, birthYear, email, phoneNumber });
   }
 
+  const eventRef = doc(database, "events", eventId);
   const activeRef = collection(eventRef, "activePlayersList");
   const waitlistRef = collection(eventRef, "waitListedPlayers");
   const [activeSnap, waitSnap] = await Promise.all([
@@ -179,25 +178,7 @@ const savePlayer = async ({
   phoneNumber,
 }: SignupPlayer & { playerId: string }) => {
   // Upsert the public player document (name/birth year only — no contact info)
-  const playersRef = collection(database, "players");
-  const playerQuery = query(playersRef, where("playerId", "==", playerId));
-  const playerSnap = await getDocs(playerQuery);
-
-  if (playerSnap.empty) {
-    await addDoc(playersRef, {
-      playerId,
-      firstName,
-      lastName,
-      birthYear,
-      joinedAt: serverTimestamp(),
-    });
-  } else {
-    await updateDoc(playerSnap.docs[0].ref, {
-      firstName,
-      lastName,
-      birthYear,
-    });
-  }
+  await upsertPlayer(playerId, { firstName, lastName, birthYear });
 
   // Contact info goes to the private, admin-only collection. Only what was
   // filled in is written, so a blank field never wipes earlier contact info.

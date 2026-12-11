@@ -9,21 +9,12 @@ import {
   faCircleXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { createUserWithEmailAndPassword } from "firebase/auth";
-import { auth, database } from "../../firestoreConfig";
-import {
-  addDoc,
-  collection,
-  doc,
-  getDocs,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-} from "firebase/firestore";
+import { auth } from "../../firestoreConfig";
+import { isPlayerIdTaken, upsertPlayer } from "../../services/players";
+import { createUser } from "../../services/users";
 import { useNavigate } from "react-router-dom";
 import { useRegisterValidation } from "../../hooks/useRegisterValidation";
-import { normalizePhone, saveContact } from "../../utils/contactUtils";
+import { normalizePhone, saveContact } from "../../services/contacts";
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -59,17 +50,7 @@ const Register = () => {
 
     try {
       // 1. Check if player ID is already claimed
-      const playersRef = collection(database, "players");
-      const claimSnap = await getDocs(
-        query(playersRef, where("playerId", "==", formData.playerId.trim())),
-      );
-
-      const alreadyClaimed = claimSnap.docs.some((d) => {
-        const uid = d.data().claimedByUid;
-        return uid !== null && uid !== undefined;
-      });
-
-      if (alreadyClaimed) {
+      if (await isPlayerIdTaken(formData.playerId.trim())) {
         setValidationErrors((prev) => ({
           ...prev,
           playerId: "Denne Player ID-en er allerede tatt",
@@ -87,7 +68,7 @@ const Register = () => {
       const uid = userCredential.user.uid;
 
       // 3. Create user document in Firestore
-      await setDoc(doc(database, "users", uid), {
+      await createUser(uid, {
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
         playerId: formData.playerId.trim(),
@@ -95,35 +76,15 @@ const Register = () => {
         email: formData.email.trim(),
         phoneNumber: normalizePhone(formData.phoneNumber),
         role: "player",
-        createdAt: serverTimestamp(),
       });
 
       // 4. Upsert player document and claim the player ID
-      const playerQuery = query(
-        playersRef,
-        where("playerId", "==", formData.playerId.trim()),
-      );
-      const playerSnap = await getDocs(playerQuery);
-
-      if (playerSnap.empty) {
-        // Player doesn't exist yet — create it
-        await addDoc(playersRef, {
-          playerId: formData.playerId.trim(),
-          firstName: formData.firstName.trim(),
-          lastName: formData.lastName.trim(),
-          birthYear: formData.birthYear.trim(),
-          claimedByUid: uid,
-          joinedAt: serverTimestamp(),
-        });
-      } else {
-        // Player exists — update and claim
-        await updateDoc(playerSnap.docs[0].ref, {
-          firstName: formData.firstName.trim(),
-          lastName: formData.lastName.trim(),
-          birthYear: formData.birthYear.trim(),
-          claimedByUid: uid,
-        });
-      }
+      await upsertPlayer(formData.playerId.trim(), {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        birthYear: formData.birthYear.trim(),
+        claimedByUid: uid,
+      });
 
       // 5. Contact info goes to the private collection
       await saveContact(formData.playerId.trim(), {

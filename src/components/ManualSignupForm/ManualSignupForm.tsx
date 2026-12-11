@@ -1,24 +1,24 @@
 import { useEffect, useState } from "react";
 import styles from "./ManualSignupForm.module.css";
 import Button from "../Button/Button";
-import { database } from "../../firestoreConfig";
-import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
+import { getPlayer } from "../../services/players";
+import { getEvent } from "../../services/events";
 import { useJoinEventFormValidation } from "../../hooks/useJoinEventFormValidation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { faExclamationCircle } from "@fortawesome/free-solid-svg-icons/faExclamationCircle";
 import { useAuthContext } from "../../context/authContext";
-import { getContact } from "../../utils/contactUtils";
+import { getContact } from "../../services/contacts";
 import {
   DECK_LIST_EVENT_TYPES,
   getMaxPlayers,
   isCasualEvent,
   isDeckListDeadlinePassed,
   registerSinglePlayer,
-} from "../../utils/eventRegistration";
+} from "../../services/eventRegistration";
 import { getErrorMessage } from "../../utils/errors";
 import type { ChangeEvent, FormEvent, InputHTMLAttributes } from "react";
-import type { Contact, EventDoc, PlayerDoc } from "../../types";
+import type { Contact, EventDoc } from "../../types";
 
 interface ManualSignupFormProps {
   eventId: string;
@@ -77,15 +77,11 @@ const ManualSignupForm = ({
 
   const handlePlayerSearch = async () => {
     try {
-      const snapshot = await getDocs(
-        query(collection(database, "players"), where("playerId", "==", formData.playerId)),
-      );
-      if (snapshot.empty) {
+      const player = await getPlayer(formData.playerId);
+      if (!player) {
         setFeedbackMessage("Fant ingen spiller med denne Player ID-en.");
         return;
       }
-
-      const player = snapshot.docs[0].data() as PlayerDoc;
 
       // Contact info is private: only professors may read it, so only they
       // get email + mobile filled in. Everyone else types it themselves.
@@ -126,15 +122,14 @@ const ManualSignupForm = ({
 
     setIsSubmitting(true);
     try {
-      const eventRef = doc(database, "events", eventId);
-      const eventSnap = await getDoc(eventRef);
-      if (!eventSnap.exists()) {
+      const event = await getEvent(eventId);
+      if (!event) {
         setFeedbackMessage("Eventet finnes ikke.");
         return;
       }
 
-      const maxPlayers = getMaxPlayers(eventSnap.data().eventData);
-      const result = await registerSinglePlayer(eventRef, formData, maxPlayers);
+      const maxPlayers = getMaxPlayers(event.eventData);
+      const result = await registerSinglePlayer(eventId, formData, maxPlayers);
 
       setPopUpMessage(result.message);
       setShowPopUpMessage(true);

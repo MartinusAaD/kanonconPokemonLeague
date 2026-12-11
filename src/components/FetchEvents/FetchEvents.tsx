@@ -1,7 +1,12 @@
 import { useEffect, useState, memo, useRef } from "react";
 import styles from "./FetchEvents.module.css";
-import { collection, doc, getCountFromServer, getDocs, getDoc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
-import { database } from "../../firestoreConfig";
+import {
+  countActivePlayers,
+  countSubmittedDeckLists,
+  setEventHidden,
+  subscribeEvents,
+} from "../../services/events";
+import { fetchAccountPlayers } from "../../hooks/useAccountPlayers";
 import { Link, useNavigate } from "react-router-dom";
 import DeleteButton from "../DeleteButton/DeleteButton";
 import EditButton from "../EditButton/EditButton";
@@ -10,12 +15,12 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleCheck, faEye, faEyeSlash, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { useAuthContext } from "../../context/authContext";
 import LoadingTimeout from "../LoadingTimeout/LoadingTimeout";
-import { isEventDeleted } from "../../utils/eventDeletion";
-import { isCasualEvent } from "../../utils/eventRegistration";
+import { isEventDeleted } from "../../services/eventDeletion";
+import { isCasualEvent } from "../../services/eventRegistration";
 import { getErrorMessage } from "../../utils/errors";
 import type { MouseEvent } from "react";
 import type { NavigateFunction } from "react-router-dom";
-import type { EventData, EventDoc, EventWithId, UserDoc } from "../../types";
+import type { EventData, EventWithId } from "../../types";
 
 type EventStatus = "active" | "inactive";
 
@@ -75,14 +80,6 @@ const formatTimeInfo = (data: Partial<EventData> | undefined) => {
   return "";
 };
 
-const chunkArray = <T,>(array: T[], size: number) => {
-  const result: T[][] = [];
-  for (let i = 0; i < array.length; i += size) {
-    result.push(array.slice(i, i + size));
-  }
-  return result;
-};
-
 const DeckListCardStatus = ({
   eventId,
   navigate,
@@ -97,22 +94,9 @@ const DeckListCardStatus = ({
     if (!user) return;
     const check = async () => {
       try {
-        const userSnap = await getDoc(doc(database, "users", user.uid));
-        const userData: UserDoc = userSnap.exists() ? (userSnap.data() as UserDoc) : {};
-        const playerIds: string[] = [];
-        if (userData.playerId) playerIds.push(userData.playerId);
-        const familySnap = await getDocs(collection(database, "users", user.uid, "familyMembers"));
-        familySnap.forEach((d) => { if (d.data().playerId) playerIds.push(d.data().playerId); });
-        if (playerIds.length === 0) return;
-        let total = 0, submitted = 0;
-        for (const chunk of chunkArray(playerIds, 10)) {
-          const snap = await getDocs(query(
-            collection(database, "events", eventId, "activePlayersList"),
-            where("playerId", "in", chunk)
-          ));
-          snap.docs.forEach((d) => { total++; if (d.data().deckList) submitted++; });
-        }
-        setDeckStatus({ submitted, total });
+        const players = await fetchAccountPlayers(user.uid);
+        if (players.length === 0) return;
+        setDeckStatus(await countSubmittedDeckLists(eventId, players.map((p) => p.playerId)));
       } catch { /* silent */ }
     };
     check();
@@ -145,8 +129,8 @@ const PlayerCount = ({ eventId, maxPlayerCount }: { eventId: string; maxPlayerCo
 
   useEffect(() => {
     let cancelled = false;
-    getCountFromServer(collection(database, "events", eventId, "activePlayersList"))
-      .then((snap) => { if (!cancelled) setCount(snap.data().count); })
+    countActivePlayers(eventId)
+      .then((activeCount) => { if (!cancelled) setCount(activeCount); })
       .catch(() => { /* silent */ });
     return () => { cancelled = true; };
   }, [eventId]);
@@ -319,10 +303,7 @@ const EventList = memo(({ events, status, isAdmin, limit }: EventListProps) => {
   ) => {
     e.preventDefault();
     try {
-      const eventRef = doc(database, "events", id);
-      await updateDoc(eventRef, {
-        "eventData.isEventHidden": !currentValue,
-      });
+      await setEventHidden(id, !currentValue);
 
       // Clear existing timeout if it exists
       if (notificationTimeoutRef.current) {
@@ -470,15 +451,8 @@ const FetchEvents = ({ status = "active", limit, hideAdminControls = false }: Fe
     // Mobile connections can stall without Firestore ever reporting an error,
     // so stop showing the skeleton forever and offer a retry instead.
     const timeout = setTimeout(() => setTimedOut(true), LOADING_TIMEOUT_MS);
-    const eventsCollection = collection(database, "events");
-
-    const unsubscribe = onSnapshot(
-      eventsCollection,
-      (snapshot) => {
-        const events = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...(doc.data() as EventDoc),
-        }));
+    const unsubscribe = subscribeEvents(
+      (events) => {
         clearTimeout(timeout);
         setEventsData(events);
         setLoading(false);

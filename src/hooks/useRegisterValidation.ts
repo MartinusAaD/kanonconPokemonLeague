@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { validateContact } from "../utils/contactUtils";
+import { validateContact } from "../services/contacts";
 import type { FieldErrors } from "../types";
 
 export interface RegisterFormData {

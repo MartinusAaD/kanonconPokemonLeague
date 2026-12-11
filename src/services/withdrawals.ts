@@ -1,7 +1,7 @@
 import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { database, functions } from "../firestoreConfig";
-import { getErrorCode, getErrorMessage } from "./errors";
+import { getErrorCode, getErrorMessage } from "../utils/errors";
 import type { PlayerListName } from "../types";
 
 interface WithdrawRequest {

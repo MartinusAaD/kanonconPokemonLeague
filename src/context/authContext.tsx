@@ -2,8 +2,8 @@ import { onAuthStateChanged } from "firebase/auth";
 import type { User } from "firebase/auth";
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { auth, database } from "../firestoreConfig";
-import { doc, getDoc } from "firebase/firestore";
+import { auth } from "../firestoreConfig";
+import { getUser } from "../services/users";
 import type { Role } from "../types";
 
 export interface AuthContextValue {
@@ -37,10 +37,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       clearTimeout(timeout);
       if (currentUser) {
         try {
-          const docSnap = await getDoc(doc(database, "users", currentUser.uid));
-          setRole(
-            docSnap.exists() ? ((docSnap.data().role as Role | undefined) ?? "player") : "player",
-          );
+          const account = await getUser(currentUser.uid);
+          setRole(account?.role ?? "player");
         } catch {
           setRole("player"); // fallback – least privileged role on error
         }

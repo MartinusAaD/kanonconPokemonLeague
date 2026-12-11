@@ -1,21 +1,13 @@
 import styles from "./EventForm.module.css";
 import Button from "../../components/Button/Button";
 import BackButton from "../BackButton/BackButton";
-import {
-  addDoc,
-  collection,
-  doc,
-  getDoc,
-  serverTimestamp,
-  updateDoc,
-} from "firebase/firestore";
-import { database } from "../../firestoreConfig";
+import { createEvent, getEvent, updateEventData } from "../../services/events";
 import { useEventCreateValidation } from "../../hooks/useEventCreateValidation";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import type { ChangeEvent, FormEvent } from "react";
 import type { EventData, RichTextValue } from "../../types";
-import { isCasualEvent } from "../../utils/eventRegistration";
+import { isCasualEvent } from "../../services/eventRegistration";
 
 // The rich-text editor is only needed here, so load it on demand
 const DescriptionEditor = lazy(() =>
@@ -68,10 +60,9 @@ const EventForm = () => {
     const fetchEvent = async () => {
       if (id) {
         try {
-          const docRef = doc(database, "events", id);
-          const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) {
-            setEventData({ ...defaultEventData, ...(docSnap.data().eventData as Partial<EventData>) });
+          const event = await getEvent(id);
+          if (event) {
+            setEventData({ ...defaultEventData, ...event.eventData });
           } else {
             console.error("Event not found");
           }
@@ -124,15 +115,12 @@ const EventForm = () => {
     try {
       if (!id) {
         // Create new event
-        await addDoc(collection(database, "events"), {
-          eventData,
-          createdAt: serverTimestamp(),
-        });
+        await createEvent(eventData);
         setFeedbackMessage("Nytt event er lagt til i registeret!");
         resetForm();
       } else {
         // Update existing event
-        await updateDoc(doc(database, "events", id), { eventData });
+        await updateEventData(id, eventData);
         setFeedbackMessage("Eventet har blitt oppdatert!");
       }
     } catch (error) {

@@ -1,21 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { database } from "../../firestoreConfig";
-import {
-  collection,
-  onSnapshot,
-  deleteDoc,
-  doc,
-} from "firebase/firestore";
 import { useAuthContext } from "../../context/authContext";
+import { useToast } from "../../context/toastContext";
+import { deleteSavedDeck, subscribeSavedDecks } from "../../services/savedDecks";
+import type { SavedDeckWithId } from "../../services/savedDecks";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import styles from "./MyDecklists.module.css";
 import { formatDeckList } from "../../utils/deckUtils";
 import { validateDeck } from "../../utils/deckValidation";
-import { toDate, toMs } from "../../utils/time";
-import type { SavedDeck } from "../../types";
-
-type DeckWithId = SavedDeck & { id: string };
+import { toDate } from "../../utils/time";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faPlus,
@@ -39,8 +32,9 @@ const formatDate = (ts: unknown) => {
 const MyDecklists = () => {
   const navigate = useNavigate();
   const { user } = useAuthContext();
+  const showToast = useToast();
 
-  const [decklists, setDecklists] = useState<DeckWithId[]>([]);
+  const [decklists, setDecklists] = useState<SavedDeckWithId[]>([]);
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<{
@@ -51,11 +45,9 @@ const MyDecklists = () => {
 
   useEffect(() => {
     if (!user) return;
-    const unsub = onSnapshot(
-      collection(database, "users", user.uid, "decklists"),
-      (snap) => {
-        const decks = snap.docs.map((d) => ({ id: d.id, ...(d.data() as SavedDeck) }));
-        decks.sort((a, b) => (toMs(b.updatedAt) ?? 0) - (toMs(a.updatedAt) ?? 0));
+    const unsub = subscribeSavedDecks(
+      user.uid,
+      (decks) => {
         setDecklists(decks);
         setLoading(false);
       },
@@ -67,13 +59,13 @@ const MyDecklists = () => {
     return () => unsub();
   }, [user]);
 
-  const handleCopy = async (deck: DeckWithId) => {
+  const handleCopy = async (deck: SavedDeckWithId) => {
     try {
       await navigator.clipboard.writeText(formatDeckList(deck.cards));
       setCopiedId(deck.id);
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      alert("Kunne ikke kopiere til utklippstavlen.");
+      showToast("Kunne ikke kopiere til utklippstavlen.");
     }
   };
 
@@ -82,10 +74,10 @@ const MyDecklists = () => {
     if (!user || !deckId) return;
     setConfirmDelete({ isOpen: false, deckId: null, deckName: "" });
     try {
-      await deleteDoc(doc(database, "users", user.uid, "decklists", deckId));
+      await deleteSavedDeck(user.uid, deckId);
     } catch (err) {
       console.error(err);
-      alert("Noe gikk galt ved sletting.");
+      showToast("Noe gikk galt ved sletting.");
     }
   };
 

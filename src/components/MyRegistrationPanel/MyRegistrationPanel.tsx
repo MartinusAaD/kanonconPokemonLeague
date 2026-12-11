@@ -1,22 +1,21 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { doc, getDoc } from "firebase/firestore";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faCircleCheck,
   faExclamationCircle,
 } from "@fortawesome/free-solid-svg-icons";
 import styles from "./MyRegistrationPanel.module.css";
-import { database } from "../../firestoreConfig";
+import { getEvent } from "../../services/events";
 import { useAuthContext } from "../../context/authContext";
-import { validateContact } from "../../utils/contactUtils";
+import { validateContact } from "../../services/contacts";
 import {
   DECK_LIST_EVENT_TYPES,
   getMaxPlayers,
   isCasualEvent,
   isDeckListDeadlinePassed,
   registerSinglePlayer,
-} from "../../utils/eventRegistration";
+} from "../../services/eventRegistration";
 import ManualSignupForm from "../ManualSignupForm/ManualSignupForm";
 import type { AccountProfileState } from "../../hooks/useAccountPlayers";
 import type { AccountPlayer, EventDoc, EventPlayer } from "../../types";
@@ -121,18 +120,17 @@ const MyRegistrationPanel = ({
     if (selectedToSignUp.length === 0 || contactMissing) return;
     setIsSubmitting(true);
     try {
-      const eventRef = doc(database, "events", eventId);
-      const eventSnap = await getDoc(eventRef);
-      if (!eventSnap.exists()) {
+      const event = await getEvent(eventId);
+      if (!event) {
         setPopUpMessage("Eventet finnes ikke.");
         return;
       }
-      const maxPlayers = getMaxPlayers(eventSnap.data().eventData);
+      const maxPlayers = getMaxPlayers(event.eventData);
 
       const messages: string[] = [];
       for (const player of selectedToSignUp) {
         const result = await registerSinglePlayer(
-          eventRef,
+          eventId,
           { ...player, ...contact },
           maxPlayers,
         );

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import styles from "./FamilyMemberForm.module.css";
 import Button from "../Button/Button";
-import { collection, getDocs, query, where } from "firebase/firestore";
-import { database } from "../../firestoreConfig";
+import { isPlayerIdTaken } from "../../services/players";
 import type { ChangeEvent, FormEvent } from "react";
 import type { FamilyMember, FieldErrors } from "../../types";
 
@@ -71,21 +70,8 @@ const FamilyMemberForm = ({
     // Only check claim if player ID is being changed (or it's a new entry)
     if (newPlayerId !== oldPlayerId) {
       try {
-        const playersRef = collection(database, "players");
-        const claimSnap = await getDocs(
-          query(playersRef, where("playerId", "==", newPlayerId)),
-        );
-
-        const claimedByOther = claimSnap.docs.some((d) => {
-          const data = d.data();
-          const uid = data.claimedByUid;
-          if (!uid) return false;
-          if (uid !== currentUid) return true; // claimed by a different user
-          // Same user — block if it's claimed as any family member
-          return data.claimedByFamilyMemberId != null;
-        });
-
-        if (claimedByOther) {
+        // Taken by another account, or by one of this account's family members
+        if (await isPlayerIdTaken(newPlayerId, currentUid)) {
           setErrors((prev) => ({
             ...prev,
             playerId: "Denne Player ID-en er allerede tatt",

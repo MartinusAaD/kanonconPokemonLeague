@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getErrorMessage } from "../../utils/errors";
 import styles from "./AdminManager.module.css";
 import ConfirmDialog from "../ConfirmDialog/ConfirmDialog";
-import { database } from "../../firestoreConfig";
-import { collection, doc, getDocs, updateDoc } from "firebase/firestore";
+import { listUsers, setUserRole } from "../../services/users";
 import type { Role, UserDoc } from "../../types";
 
 type UserWithUid = UserDoc & { uid: string };
@@ -35,8 +34,7 @@ const AdminManager = ({ currentUid }: { currentUid: string }) => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const snap = await getDocs(collection(database, "users"));
-        setUsers(snap.docs.map((d) => ({ uid: d.id, ...(d.data() as UserDoc) })));
+        setUsers(await listUsers());
       } catch (error) {
         console.error(getErrorMessage(error));
         setLoadError("Kunne ikke hente brukere.");
@@ -82,7 +80,7 @@ const AdminManager = ({ currentUid }: { currentUid: string }) => {
     setBusyUid(user.uid);
     const newRole: Role = action === "promote" ? "admin" : "player";
     try {
-      await updateDoc(doc(database, "users", user.uid), { role: newRole });
+      await setUserRole(user.uid, newRole);
       setUsers((prev) =>
         prev.map((u) => (u.uid === user.uid ? { ...u, role: newRole } : u)),
       );

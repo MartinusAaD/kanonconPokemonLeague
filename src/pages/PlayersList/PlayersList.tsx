@@ -1,27 +1,21 @@
 import { useEffect, useState } from "react";
 import styles from "./PlayersList.module.css";
 import {
-  collection,
-  collectionGroup,
-  deleteDoc,
-  doc,
-  getDocs,
-  query,
-  updateDoc,
-  where,
-} from "firebase/firestore";
-import { database } from "../../firestoreConfig";
+  listPlayers,
+  removePlayerFromAllEvents,
+  updatePlayerDoc,
+} from "../../services/players";
+import { deleteFamilyMember, listFamilyMembers, listUsers, updateUser } from "../../services/users";
+import type { PlayerWithId } from "../../services/players";
 import Button from "../../components/Button/Button";
 import { useNavigate } from "react-router-dom";
 import DeleteButton from "../../components/DeleteButton/DeleteButton";
 import EditButton from "../../components/EditButton/EditButton";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleCheck } from "@fortawesome/free-solid-svg-icons";
-import { loadWithdrawalCounts } from "../../utils/adminStats";
+import { loadWithdrawalCounts } from "../../services/adminStats";
 import type { ChangeEvent } from "react";
-import type { PlayerDoc, UserDoc, WithdrawalCounts } from "../../types";
-
-type PlayerWithId = PlayerDoc & { id: string };
+import type { PlayerDoc, WithdrawalCounts } from "../../types";
 
 type Claim = Pick<PlayerDoc, "claimedByUid" | "claimedByFamilyMemberId">;
 
@@ -52,12 +46,7 @@ const PlayersList = () => {
   useEffect(() => {
     const fetchPlayers = async () => {
       try {
-        const snapshot = await getDocs(collection(database, "players"));
-        const playersList = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...(doc.data() as PlayerDoc),
-        }));
-        setPlayers(playersList);
+        setPlayers(await listPlayers());
       } catch (error) {
         console.error("Error fetching players:", error);
       } finally {
@@ -78,26 +67,22 @@ const PlayersList = () => {
     setIsSyncing(true);
     setSyncMessage("");
     try {
-      const usersSnap = await getDocs(collection(database, "users"));
+      const users = await listUsers();
       const claims = new Map<string, Claim>();
 
-      for (const userDoc of usersSnap.docs) {
-        const userData = userDoc.data() as UserDoc;
-        if (userData.playerId?.trim()) {
-          claims.set(userData.playerId.trim(), {
-            claimedByUid: userDoc.id,
+      for (const account of users) {
+        if (account.playerId?.trim()) {
+          claims.set(account.playerId.trim(), {
+            claimedByUid: account.uid,
             claimedByFamilyMemberId: null,
           });
         }
-        const fmSnap = await getDocs(
-          collection(database, "users", userDoc.id, "familyMembers"),
-        );
-        fmSnap.forEach((fm) => {
-          const fmData = fm.data() as Partial<PlayerDoc>;
-          if (fmData.playerId?.trim()) {
-            claims.set(fmData.playerId.trim(), {
-              claimedByUid: userDoc.id,
-              claimedByFamilyMemberId: fm.id,
+        const family = await listFamilyMembers(account.uid);
+        family.forEach((member) => {
+          if (member.playerId?.trim()) {
+            claims.set(member.playerId.trim(), {
+              claimedByUid: account.uid,
+              claimedByFamilyMemberId: member.id,
             });
           }
         });
@@ -108,7 +93,7 @@ const PlayersList = () => {
         if (player.claimedByUid) continue;
         const claim = claims.get(player.playerId?.trim() ?? "");
         if (!claim) continue;
-        await updateDoc(doc(database, "players", player.id), claim);
+        await updatePlayerDoc(player.id, claim);
         updatedCount++;
       }
 
@@ -140,19 +125,9 @@ const PlayersList = () => {
     if (player.claimedByUid) {
       try {
         if (player.claimedByFamilyMemberId) {
-          await deleteDoc(
-            doc(
-              database,
-              "users",
-              player.claimedByUid,
-              "familyMembers",
-              player.claimedByFamilyMemberId,
-            ),
-          );
+          await deleteFamilyMember(player.claimedByUid, player.claimedByFamilyMemberId);
         } else {
-          await updateDoc(doc(database, "users", player.claimedByUid), {
-            playerId: "",
-          });
+          await updateUser(player.claimedByUid, { playerId: "" });
         }
       } catch (err) {
         console.error("Failed to clean up after player deletion:", err);
@@ -162,15 +137,7 @@ const PlayersList = () => {
     // 2. Remove from all event subcollections
     if (player.playerId) {
       try {
-        for (const subName of ["activePlayersList", "waitListedPlayers"]) {
-          const group = collectionGroup(database, subName);
-          const snap = await getDocs(
-            query(group, where("playerId", "==", player.playerId)),
-          );
-          for (const d of snap.docs) {
-            await deleteDoc(d.ref);
-          }
-        }
+        await removePlayerFromAllEvents(player.playerId);
       } catch (err) {
         console.error("Failed to remove player from events:", err);
       }
