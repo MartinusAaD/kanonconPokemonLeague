@@ -8,7 +8,7 @@ import {
   addDoc,
   updateDoc,
 } from "firebase/firestore";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import Toast from "../../components/Toast/Toast";
 import styles from "./DeckBuilder.module.css";
@@ -66,7 +66,9 @@ const loadDateCache = (): ReleaseDates => {
 const saveDateCache = (dates: ReleaseDates) => {
   try {
     localStorage.setItem(SET_RELEASE_DATES_CACHE_KEY, JSON.stringify({ fetchedAt: Date.now(), dates }));
-  } catch {}
+  } catch {
+    // Storage full or blocked (private mode): the dates are just fetched again next time
+  }
 };
 
 const compareByReleaseDate = (a: TcgSet, b: TcgSet) => {
@@ -98,7 +100,7 @@ const normalizeSetToken = (token: string | null | undefined) => String(token || 
 const DeckBuilder = () => {
   const { deckId } = useParams();
   const navigate = useNavigate();
-  const { user, loading: authLoading } = getAuthContext();
+  const { user, loading: authLoading } = useAuthContext();
 
   const [setsLegality, setSetsLegality] = useState<SetsLegality>({});
   const setsLegalityRef = useRef<SetsLegality>({});

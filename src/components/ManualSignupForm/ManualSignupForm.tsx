@@ -7,7 +7,7 @@ import { useJoinEventFormValidation } from "../../hooks/useJoinEventFormValidati
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import { faExclamationCircle } from "@fortawesome/free-solid-svg-icons/faExclamationCircle";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import { getContact } from "../../utils/contactUtils";
 import {
   DECK_LIST_EVENT_TYPES,
@@ -55,7 +55,7 @@ const ManualSignupForm = ({
   embedded = false,
   alwaysShowDeckList = false,
 }: ManualSignupFormProps) => {
-  const { isAdmin } = getAuthContext();
+  const { isAdmin } = useAuthContext();
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [justSignedUp, setJustSignedUp] = useState(false);

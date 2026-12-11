@@ -13,7 +13,7 @@ import {
   where,
 } from "firebase/firestore";
 import { useParams, useNavigate } from "react-router-dom";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faCheck, faEye, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { toMs } from "../../utils/time";
@@ -38,7 +38,7 @@ const Attendance = () => {
   // The route always has an :id
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  const { isAdmin, loading } = getAuthContext();
+  const { isAdmin, loading } = useAuthContext();
 
   const [eventData, setEventData] = useState<EventWithId | null>(null);
   const [players, setPlayers] = useState<AttendancePlayer[]>([]);

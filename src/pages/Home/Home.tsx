@@ -3,11 +3,11 @@ import Button from "../../components/Button/Button";
 import FetchEvents from "../../components/FetchEvents/FetchEvents";
 import styles from "./Home.module.css";
 import SocialMedia from "../../components/SocialMedia/SocialMedia";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 
 const Home = () => {
   const navigate = useNavigate();
-  const { user } = getAuthContext();
+  const { user } = useAuthContext();
   return (
     <div className={styles.homeWrapper}>
       <section className={styles.hero}>

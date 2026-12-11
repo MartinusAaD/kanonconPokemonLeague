@@ -3,13 +3,13 @@ import styles from "./Events.module.css";
 import Button from "../../components/Button/Button";
 import { useNavigate } from "react-router-dom";
 import FetchEvents from "../../components/FetchEvents/FetchEvents";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import SocialMedia from "../../components/SocialMedia/SocialMedia";
 import DeletedEvents from "../../components/DeletedEvents/DeletedEvents";
 
 const Events = () => {
   const navigate = useNavigate();
-  const { isAdmin } = getAuthContext();
+  const { isAdmin } = useAuthContext();
 
   return (
     <div className={styles.eventsWrapper}>

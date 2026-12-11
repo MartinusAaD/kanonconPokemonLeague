@@ -68,4 +68,4 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 };
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const getAuthContext = () => useContext(authContext);
+export const useAuthContext = () => useContext(authContext);

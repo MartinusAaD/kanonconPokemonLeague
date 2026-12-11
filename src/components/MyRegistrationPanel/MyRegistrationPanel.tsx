@@ -8,7 +8,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import styles from "./MyRegistrationPanel.module.css";
 import { database } from "../../firestoreConfig";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import { validateContact } from "../../utils/contactUtils";
 import {
   DECK_LIST_EVENT_TYPES,
@@ -65,7 +65,7 @@ const MyRegistrationPanel = ({
   setShowPopUpMessage,
 }: MyRegistrationPanelProps) => {
   const navigate = useNavigate();
-  const { isAdmin } = getAuthContext();
+  const { isAdmin } = useAuthContext();
   const { players, contact, loading } = accountProfile;
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]); // ordered selection

@@ -22,7 +22,7 @@ import {
   faArrowLeft,
   faLayerGroup,
 } from "@fortawesome/free-solid-svg-icons";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import { formatDeckList } from "../../utils/deckUtils";
 import { validateDeck } from "../../utils/deckValidation";
 import { fetchAccountPlayers } from "../../hooks/useAccountPlayers";
@@ -54,7 +54,7 @@ const DeckListSubmit = () => {
   // The route always has an :eventId
   const { eventId = "", playerId: urlPlayerId } = useParams();
   const navigate = useNavigate();
-  const { user, loading: authLoading } = getAuthContext();
+  const { user, loading: authLoading } = useAuthContext();
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
 
@@ -145,6 +145,10 @@ const DeckListSubmit = () => {
       }
     };
     load();
+    // Runs once per event/player/login. loadFormData and loadLinkedPlayers are
+    // new functions on every render, so listing them would reload the page data
+    // after every state change. `user` is tracked through its uid on purpose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId, urlPlayerId, authLoading, user?.uid]);
 
   const loadLinkedPlayers = async () => {

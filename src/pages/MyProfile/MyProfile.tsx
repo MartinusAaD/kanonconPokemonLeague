@@ -9,7 +9,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faRightFromBracket } from "@fortawesome/free-solid-svg-icons";
 import { signOut } from "firebase/auth";
 import { auth, database } from "../../firestoreConfig";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import {
   normalizePhone,
   saveContact,
@@ -86,7 +86,7 @@ const unclaimPlayerId = async (playerId: string) => {
 // ─── Component ───────────────────────────────────────────────────────────────
 
 const MyProfile = () => {
-  const { user, isAdmin } = getAuthContext();
+  const { user, isAdmin } = useAuthContext();
   // This page is only reachable when logged in
   const myUid = user?.uid ?? "";
 

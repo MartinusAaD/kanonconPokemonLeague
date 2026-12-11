@@ -7,7 +7,7 @@ import {
   deleteDoc,
   doc,
 } from "firebase/firestore";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import styles from "./MyDecklists.module.css";
 import { formatDeckList } from "../../utils/deckUtils";
@@ -38,7 +38,7 @@ const formatDate = (ts: unknown) => {
 
 const MyDecklists = () => {
   const navigate = useNavigate();
-  const { user } = getAuthContext();
+  const { user } = useAuthContext();
 
   const [decklists, setDecklists] = useState<DeckWithId[]>([]);
   const [loading, setLoading] = useState(true);

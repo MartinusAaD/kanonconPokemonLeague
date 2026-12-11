@@ -8,7 +8,7 @@ import EditButton from "../EditButton/EditButton";
 import Button from "../Button/Button";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleCheck, faEye, faEyeSlash, faUsers } from "@fortawesome/free-solid-svg-icons";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import LoadingTimeout from "../LoadingTimeout/LoadingTimeout";
 import { isEventDeleted } from "../../utils/eventDeletion";
 import { isCasualEvent } from "../../utils/eventRegistration";
@@ -90,7 +90,7 @@ const DeckListCardStatus = ({
   eventId: string;
   navigate: NavigateFunction;
 }) => {
-  const { user } = getAuthContext();
+  const { user } = useAuthContext();
   const [deckStatus, setDeckStatus] = useState({ submitted: 0, total: 0 });
 
   useEffect(() => {
@@ -464,7 +464,7 @@ const FetchEvents = ({ status = "active", limit, hideAdminControls = false }: Fe
   const [loading, setLoading] = useState(true);
   const [timedOut, setTimedOut] = useState(false);
 
-  const { isAdmin } = getAuthContext();
+  const { isAdmin } = useAuthContext();
 
   useEffect(() => {
     // Mobile connections can stall without Firestore ever reporting an error,

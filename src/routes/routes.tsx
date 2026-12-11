@@ -1,10 +1,8 @@
 import {
   createBrowserRouter,
   createRoutesFromElements,
-  Navigate,
   Route,
 } from "react-router-dom";
-import type { ReactNode } from "react";
 import App from "../App";
 import Home from "../pages/Home/Home";
 import Events from "../pages/Events/Events";
@@ -17,40 +15,17 @@ import PageNotFound from "../pages/PageNotFound/PageNotFound";
 import CreateEvent from "../pages/CreateEvent/CreateEvent";
 import EditEvent from "../pages/EditEvent/EditEvent";
 import EditPlayer from "../pages/EditPlayer/EditPlayer";
-import { getAuthContext } from "../context/authContext";
+import {
+  AdminRoutesGuard,
+  PrivateRoutesGuard,
+  PublicRoutesGuard,
+} from "./RouteGuards";
 import AddPlayer from "../pages/AddPlayer/AddPlayer";
 import Attendance from "../pages/Attendance/Attendance";
 import DeckListSubmit from "../pages/DeckListSubmit/DeckListSubmit";
 import MyDecklists from "../pages/MyDecklists/MyDecklists";
 import DeckBuilder from "../pages/DeckBuilder/DeckBuilder";
 import ShortLinkRedirect from "../pages/ShortLinkRedirect/ShortLinkRedirect";
-
-type GuardProps = { children: ReactNode };
-
-// Any logged-in user
-const PrivateRoutesGuard = ({ children }: GuardProps) => {
-  const { user, loading } = getAuthContext();
-  if (loading) return null;
-  if (!user) return <Navigate to="/" />;
-  return children;
-};
-
-// Only admins
-const AdminRoutesGuard = ({ children }: GuardProps) => {
-  const { user, isAdmin, loading } = getAuthContext();
-  if (loading) return null;
-  if (!user) return <Navigate to="/" />;
-  if (!isAdmin) return <Navigate to="/my-profile" />;
-  return children;
-};
-
-// Redirect away if already logged in
-const PublicRoutesGuard = ({ children }: GuardProps) => {
-  const { user, loading } = getAuthContext();
-  if (loading) return null;
-  if (user) return <Navigate to="/my-profile" />;
-  return children;
-};
 
 export const router = createBrowserRouter(
   createRoutesFromElements(

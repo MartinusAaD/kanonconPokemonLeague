@@ -16,7 +16,7 @@ import {
 import { database } from "../../firestoreConfig";
 import { EVENT_RETENTION_DAYS, softDeleteEvent } from "../../utils/eventDeletion";
 import { logAdminRemoval, notifyProfessorRemoval } from "../../utils/withdrawals";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import { getErrorMessage } from "../../utils/errors";
 import type { MouseEvent } from "react";
 import type { GuestInfo, PlayerListName } from "../../types";
@@ -47,7 +47,7 @@ const DeleteButton = ({
   moveToRemoved = false,
 }: DeleteButtonProps) => {
   const [showConfirm, setShowConfirm] = useState(false);
-  const { user } = getAuthContext();
+  const { user } = useAuthContext();
 
   const confirmMessage = isDocument
     ? collectionName === "events"

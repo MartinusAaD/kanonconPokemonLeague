@@ -13,14 +13,14 @@ import {
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { faMoon as faMoonOutline } from "@fortawesome/free-regular-svg-icons";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import { useTheme } from "../../hooks/useTheme";
 
 const Navbar = () => {
   const setActiveClass = ({ isActive }: { isActive: boolean }) => (isActive ? styles.active : "");
   const setMobileClass = ({ isActive }: { isActive: boolean }) =>
     `${styles.mobileLink} ${isActive ? styles.mobileLinkActive : ""}`;
-  const { user, isAdmin } = getAuthContext();
+  const { user, isAdmin } = useAuthContext();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
 

@@ -25,7 +25,7 @@ import {
   faCircleCheck,
 } from "@fortawesome/free-solid-svg-icons";
 import EditButton from "../../components/EditButton/EditButton";
-import { getAuthContext } from "../../context/authContext";
+import { useAuthContext } from "../../context/authContext";
 import PopUpMessage from "../../components/PopUpMessage/PopUpMessage";
 import ConfirmDialog from "../../components/ConfirmDialog/ConfirmDialog";
 import LoadingTimeout from "../../components/LoadingTimeout/LoadingTimeout";
@@ -165,7 +165,7 @@ const EventSpecific = () => {
     onConfirm: null,
   });
 
-  const { user, isAdmin, loading } = getAuthContext();
+  const { user, isAdmin, loading } = useAuthContext();
   // Players on this account (self + family) — the ones the user may withdraw
   const loadedAccountProfile = useAccountProfile(user);
   const [withdrawingId, setWithdrawingId] = useState<string | null>(null);
