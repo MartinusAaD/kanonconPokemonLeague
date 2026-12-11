@@ -1,5 +1,5 @@
 import "./App.module.css";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { Outlet, useLocation, useNavigationType } from "react-router-dom";
 import Navbar from "./components/Navbar/Navbar";
 import Footer from "./components/Footer/Footer";
@@ -20,7 +20,10 @@ function App() {
         <Navbar />
       </header>
       <main>
-        <Outlet />
+        {/* Lazily loaded pages render nothing for the moment they download */}
+        <Suspense fallback={null}>
+          <Outlet />
+        </Suspense>
       </main>
       <footer>
         <Footer />

@@ -1,8 +1,12 @@
 import { initializeApp } from "firebase-admin/app";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import {
+  type DocumentReference,
+  FieldValue,
+  getFirestore,
+} from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { defineSecret } from "firebase-functions/params";
-import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { type CallableRequest, HttpsError, onCall } from "firebase-functions/v2/https";
 
 initializeApp();
 const db = getFirestore();
@@ -15,11 +19,25 @@ const LIST_LABELS = {
   activePlayersList: "aktiv liste",
   waitListedPlayers: "venteliste",
 };
+type ListName = keyof typeof LIST_LABELS;
+const isListName = (value: string): value is ListName => value in LIST_LABELS;
 
-const fullName = (player, playerId) =>
+/** A player document, or a guest's name stored on their sign-up */
+type PersonName = { firstName?: string; lastName?: string };
+
+type EventData = {
+  eventTitle?: string;
+  eventDate?: string;
+  maxPlayerCount?: number | string;
+};
+
+/** What the browser sends; anything may be missing */
+type CallData = { eventId?: unknown; playerId?: unknown; fromList?: unknown } | undefined;
+
+const fullName = (player: PersonName | null | undefined, playerId: string) =>
   `${player?.firstName ?? ""} ${player?.lastName ?? ""}`.trim() || `ID ${playerId}`;
 
-const formatEventDate = (str) => {
+const formatEventDate = (str: string | undefined) => {
   const parts = String(str ?? "").split("-");
   if (parts.length !== 3) return str ?? "";
   return parts[0].length === 4 ? parts.reverse().join(".") : parts.join(".");
@@ -28,10 +46,10 @@ const formatEventDate = (str) => {
 // Casual-day sign-ups without a Player ID. A logged-in account's members get
 // the fixed ID "guest-<uid>" (self) or "guest-<uid>-<familyMemberId>".
 const GUEST_ID_PREFIX = "guest-";
-const isGuestId = (id) => String(id ?? "").startsWith(GUEST_ID_PREFIX);
+const isGuestId = (id: string) => String(id ?? "").startsWith(GUEST_ID_PREFIX);
 
 /** Is this Player ID the account holder's own, or one of their family members'? */
-const accountOwnsPlayer = async (uid, playerId) => {
+const accountOwnsPlayer = async (uid: string, playerId: string) => {
   if (isGuestId(playerId)) {
     const own = `${GUEST_ID_PREFIX}${uid}`;
     return playerId === own || playerId.startsWith(`${own}-`);
@@ -46,12 +64,15 @@ const accountOwnsPlayer = async (uid, playerId) => {
   return !family.empty;
 };
 
-const getPlayer = async (playerId) => {
+const getPlayer = async (playerId: string): Promise<PersonName | null> => {
   const snap = await db.collection("players").where("playerId", "==", playerId).limit(1).get();
-  return snap.empty ? null : snap.docs[0].data();
+  return snap.empty ? null : (snap.docs[0].data() as PersonName);
 };
 
-const getRemovedGuest = async (eventRef, playerId) => {
+const getRemovedGuest = async (
+  eventRef: DocumentReference,
+  playerId: string,
+): Promise<PersonName | null> => {
   const snap = await eventRef
     .collection("removedPlayers")
     .where("playerId", "==", playerId)
@@ -60,7 +81,7 @@ const getRemovedGuest = async (eventRef, playerId) => {
   return snap.empty ? null : (snap.docs[0].get("guest") ?? null);
 };
 
-const postToDiscord = async (content) => {
+const postToDiscord = async (content: string) => {
   const url = discordWebhookUrl.value();
   if (!url) {
     logger.warn("DISCORD_WEBHOOK_URL is not set — skipping Discord message");
@@ -85,7 +106,7 @@ const postToDiscord = async (content) => {
  */
 export const withdrawFromEvent = onCall(
   { region: "europe-west1", secrets: [discordWebhookUrl] },
-  async (request) => {
+  async (request: CallableRequest<CallData>) => {
     const uid = request.auth?.uid;
     if (!uid) {
       throw new HttpsError("unauthenticated", "Du må være logget inn for å melde deg av.");
@@ -109,7 +130,7 @@ export const withdrawFromEvent = onCall(
     if (!eventSnap.exists || eventSnap.get("deletedAt") !== undefined) {
       throw new HttpsError("not-found", "Eventet finnes ikke.");
     }
-    const eventData = eventSnap.get("eventData") ?? {};
+    const eventData: EventData = eventSnap.get("eventData") ?? {};
 
     // Find the sign-up (in either list) and remove it, all in one batch
     const [activeSnap, waitSnap, removedSnap] = await Promise.all([
@@ -117,7 +138,7 @@ export const withdrawFromEvent = onCall(
       eventRef.collection("waitListedPlayers").where("playerId", "==", playerId).get(),
       eventRef.collection("removedPlayers").where("playerId", "==", playerId).get(),
     ]);
-    const fromList = !activeSnap.empty
+    const fromList: ListName | null = !activeSnap.empty
       ? "activePlayersList"
       : !waitSnap.empty
         ? "waitListedPlayers"
@@ -162,7 +183,19 @@ export const withdrawFromEvent = onCall(
  * removedBy = name of the professor who removed the player, or null when
  * the player withdrew themselves. Never throws.
  */
-const notifyRemoval = async ({ eventRef, eventData, playerId, fromList, removedBy }) => {
+const notifyRemoval = async ({
+  eventRef,
+  eventData,
+  playerId,
+  fromList,
+  removedBy,
+}: {
+  eventRef: DocumentReference;
+  eventData: EventData;
+  playerId: string;
+  fromList: ListName;
+  removedBy: string | null;
+}) => {
   try {
     // Guests have no player document; their name is on the removed sign-up
     const player = isGuestId(playerId)
@@ -191,8 +224,8 @@ const notifyRemoval = async ({ eventRef, eventData, playerId, fromList, removedB
       lines.push(max ? `Aktive spillere nå: ${count}/${max}.` : `Påmeldte nå: ${count}.`);
       if (!waitlist.empty) {
         const nextDoc = waitlist.docs[0];
-        const nextId = nextDoc.get("playerId");
-        const next = nextDoc.get("guest") ?? (await getPlayer(nextId));
+        const nextId: string = nextDoc.get("playerId");
+        const next: PersonName | null = nextDoc.get("guest") ?? (await getPlayer(nextId));
         const nextLabel = isGuestId(nextId) ? "uten Player ID" : nextId;
         lines.push(`Neste på ventelisten: ${fullName(next, nextId)} (${nextLabel}).`);
       } else if (max) {
@@ -213,7 +246,7 @@ const notifyRemoval = async ({ eventRef, eventData, playerId, fromList, removedB
  */
 export const notifyProfessorRemoval = onCall(
   { region: "europe-west1", secrets: [discordWebhookUrl] },
-  async (request) => {
+  async (request: CallableRequest<CallData>) => {
     const uid = request.auth?.uid;
     if (!uid) {
       throw new HttpsError("unauthenticated", "Du må være logget inn.");
@@ -226,7 +259,7 @@ export const notifyProfessorRemoval = onCall(
     const eventId = String(request.data?.eventId ?? "").trim();
     const playerId = String(request.data?.playerId ?? "").trim();
     const fromList = String(request.data?.fromList ?? "");
-    if (!eventId || !playerId || !(fromList in LIST_LABELS)) {
+    if (!eventId || !playerId || !isListName(fromList)) {
       throw new HttpsError("invalid-argument", "Mangler event, spiller eller liste.");
     }
 

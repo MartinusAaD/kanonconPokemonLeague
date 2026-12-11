@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import {
   createBrowserRouter,
   createRoutesFromElements,
@@ -8,24 +9,26 @@ import Home from "../pages/Home/Home";
 import Events from "../pages/Events/Events";
 import EventSpecific from "../pages/EventSpecific/EventSpecific";
 import Login from "../pages/Login/Login";
-import Register from "../pages/Register/Register";
-import PlayersList from "../pages/PlayersList/PlayersList";
-import MyProfile from "../pages/MyProfile/MyProfile";
 import PageNotFound from "../pages/PageNotFound/PageNotFound";
-import CreateEvent from "../pages/CreateEvent/CreateEvent";
-import EditEvent from "../pages/EditEvent/EditEvent";
-import EditPlayer from "../pages/EditPlayer/EditPlayer";
+import ShortLinkRedirect from "../pages/ShortLinkRedirect/ShortLinkRedirect";
 import {
   AdminRoutesGuard,
   PrivateRoutesGuard,
   PublicRoutesGuard,
 } from "./RouteGuards";
-import AddPlayer from "../pages/AddPlayer/AddPlayer";
-import Attendance from "../pages/Attendance/Attendance";
-import DeckListSubmit from "../pages/DeckListSubmit/DeckListSubmit";
-import MyDecklists from "../pages/MyDecklists/MyDecklists";
-import DeckBuilder from "../pages/DeckBuilder/DeckBuilder";
-import ShortLinkRedirect from "../pages/ShortLinkRedirect/ShortLinkRedirect";
+
+// Pages most visitors never open are downloaded only when they are visited
+const Register = lazy(() => import("../pages/Register/Register"));
+const PlayersList = lazy(() => import("../pages/PlayersList/PlayersList"));
+const MyProfile = lazy(() => import("../pages/MyProfile/MyProfile"));
+const CreateEvent = lazy(() => import("../pages/CreateEvent/CreateEvent"));
+const EditEvent = lazy(() => import("../pages/EditEvent/EditEvent"));
+const EditPlayer = lazy(() => import("../pages/EditPlayer/EditPlayer"));
+const AddPlayer = lazy(() => import("../pages/AddPlayer/AddPlayer"));
+const Attendance = lazy(() => import("../pages/Attendance/Attendance"));
+const DeckListSubmit = lazy(() => import("../pages/DeckListSubmit/DeckListSubmit"));
+const MyDecklists = lazy(() => import("../pages/MyDecklists/MyDecklists"));
+const DeckBuilder = lazy(() => import("../pages/DeckBuilder/DeckBuilder"));
 
 export const router = createBrowserRouter(
   createRoutesFromElements(

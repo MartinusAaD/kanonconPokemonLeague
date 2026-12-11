@@ -6,15 +6,16 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist', 'functions/node_modules']),
+  globalIgnores(['dist', 'functions/node_modules', 'functions/lib']),
   {
     // Cloud Functions run on Node, not in the browser
-    files: ['functions/**/*.js'],
-    extends: [js.configs.recommended],
-    languageOptions: { globals: globals.node },
+    files: ['functions/**/*.ts'],
+    extends: [js.configs.recommended, tseslint.configs.recommended],
+    languageOptions: { ecmaVersion: 2022, globals: globals.node },
   },
   {
     files: ['**/*.{ts,tsx}'],
+    ignores: ['functions/**'],
     extends: [
       js.configs.recommended,
       tseslint.configs.recommended,
