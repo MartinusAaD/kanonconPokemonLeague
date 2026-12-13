@@ -1,0 +1,17 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /deckLists/{eventId}/{playerId}/{fileName} {
+      // Anyone can upload (guests need this)
+      allow write: if request.resource.size < 10 * 1024 * 1024
+                   && request.resource.contentType.matches('application/(pdf)|image/(jpeg|png|webp)');
+      // Only authenticated users can read
+      allow read: if request.auth != null;
+    }
+
+    match /deckLists/{allPaths=**} {
+      // Authenticated users can list folders and delete files (admin event cleanup)
+      allow list, delete: if request.auth != null;
+    }
+  }
+}

@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "firebase:login": "firebase login",
     "deploy:rules": "firebase deploy --only firestore:rules",
+    "deploy:storage": "firebase deploy --only storage",
     "deploy:functions": "npm --prefix functions install && firebase deploy --only functions"
   },
   "dependencies": {
