@@ -9,6 +9,8 @@ import type { Role } from "../types";
 export interface AuthContextValue {
   user: User | null;
   role: Role | null;
+  /** First name from the account document, null when unknown */
+  firstName: string | null;
   isAdmin: boolean;
   isPlayer: boolean;
   loading: boolean;
@@ -17,6 +19,7 @@ export interface AuthContextValue {
 const authContext = createContext<AuthContextValue>({
   user: null,
   role: null,
+  firstName: null,
   isAdmin: false,
   isPlayer: false,
   loading: true,
@@ -26,6 +29,7 @@ const authContext = createContext<AuthContextValue>({
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<Role | null>(null); // "admin" | "player" | null
+  const [firstName, setFirstName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -39,11 +43,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         try {
           const account = await getUser(currentUser.uid);
           setRole(account?.role ?? "player");
+          setFirstName(account?.firstName?.trim() || null);
         } catch {
           setRole("player"); // fallback – least privileged role on error
+          setFirstName(null);
         }
       } else {
         setRole(null);
+        setFirstName(null);
       }
       setUser(currentUser);
       setLoading(false);
@@ -59,7 +66,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const isPlayer = role === "player";
 
   return (
-    <authContext.Provider value={{ user, role, isAdmin, isPlayer, loading }}>
+    <authContext.Provider value={{ user, role, firstName, isAdmin, isPlayer, loading }}>
       {children}
     </authContext.Provider>
   );

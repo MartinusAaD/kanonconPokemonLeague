@@ -16,17 +16,44 @@ import { faMoon as faMoonOutline } from "@fortawesome/free-regular-svg-icons";
 import { useAuthContext } from "../../context/authContext";
 import { useTheme } from "../../hooks/useTheme";
 
+// Remembered for the browser session so the greeting only shows once
+const GREETED_KEY = "kanoncon-greeted";
+
+const alreadyGreeted = () => {
+  try {
+    return sessionStorage.getItem(GREETED_KEY) === "1";
+  } catch {
+    return false; // storage blocked (some in-app browsers): just greet
+  }
+};
+
+const markGreeted = () => {
+  try {
+    sessionStorage.setItem(GREETED_KEY, "1");
+  } catch {
+    /* ignore */
+  }
+};
+
 const Navbar = () => {
   const setActiveClass = ({ isActive }: { isActive: boolean }) => (isActive ? styles.active : "");
   const setMobileClass = ({ isActive }: { isActive: boolean }) =>
     `${styles.mobileLink} ${isActive ? styles.mobileLinkActive : ""}`;
-  const { user, isAdmin } = useAuthContext();
+  const { user, isAdmin, firstName } = useAuthContext();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
 
   const [menuOpen, setMenuOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { pathname } = useLocation();
+
+  // "Velkommen, {name}" shows briefly the first time we know who is logged in
+  const [greeting, setGreeting] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user || !firstName || alreadyGreeted()) return;
+    markGreeted();
+    setGreeting(firstName);
+  }, [user, firstName]);
 
   // Close the mobile menu when navigating
   useEffect(() => {
@@ -82,6 +109,16 @@ const Navbar = () => {
             </li>
           ))}
         </ul>
+
+        {greeting && (
+          <p
+            className={styles.greeting}
+            role="status"
+            onAnimationEnd={() => setGreeting(null)}
+          >
+            Velkommen, {greeting}!
+          </p>
+        )}
 
         <div className={styles.profileContainer}>
           <button

@@ -135,6 +135,50 @@ a.active {
   text-decoration-thickness: 2px;
 }
 
+/* ─── Welcome greeting (shown once, then slides away) ─── */
+
+@keyframes greetInOut {
+  0% {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+.greeting {
+  flex-shrink: 0;
+  margin: 0 var(--spacing-small);
+  white-space: nowrap;
+  font-weight: bold;
+  color: var(--font-color-light);
+  animation: greetInOut 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .greeting {
+    animation-name: greetFade;
+  }
+
+  @keyframes greetFade {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    10%,
+    80% {
+      opacity: 1;
+    }
+  }
+}
+
 /* ─── Mobile menu ───────────────────────────────────── */
 
 .menuButton {
@@ -301,6 +345,7 @@ a.active {
 
   .navbarList,
   .profileContainer,
+  .greeting,
   .menuButton,
   .mobileMenu {
     display: none !important;
