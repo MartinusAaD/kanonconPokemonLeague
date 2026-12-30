@@ -12,7 +12,9 @@ import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../../firestoreConfig";
 import { isPlayerIdTaken } from "../../services/players";
 import { setUpAccount, signInWithGoogle } from "../../services/accounts";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { getReturnPath } from "../../utils/returnPath";
+import PasswordInput from "../../components/PasswordInput/PasswordInput";
 import { useRegisterValidation } from "../../hooks/useRegisterValidation";
 import { useAuthContext } from "../../context/authContext";
 import GoogleSignInButton, {
@@ -37,6 +39,8 @@ const Register = () => {
     useRegisterValidation();
   const { refreshProfile } = useAuthContext();
   const navigate = useNavigate();
+  // Where the player was before (e.g. the deck builder), passed on by the link
+  const { state: routeState } = useLocation();
 
   const handleGoogle = async () => {
     setIsGoogleLoading(true);
@@ -47,7 +51,7 @@ const Register = () => {
     if (result.status === "signed-in") {
       // New accounts are sent on to the profile form by ProfileGate once the
       // auth context has caught up; existing accounts simply stay signed in
-      navigate("/");
+      navigate(getReturnPath(routeState), { replace: true });
     } else if (result.status === "needs-link") {
       setFeedbackMessage(
         "Du har allerede en konto med denne e-posten. Logg inn med passordet ditt for å koble til Google.",
@@ -94,7 +98,7 @@ const Register = () => {
 
       // 4. Let the app know the profile exists before opening it
       await refreshProfile();
-      navigate("/my-profile");
+      navigate(getReturnPath(routeState, "/my-profile"), { replace: true });
     } catch (error) {
       const code = getErrorCode(error);
       if (code === "auth/email-already-in-use") {
@@ -263,8 +267,7 @@ const Register = () => {
           <label htmlFor="password" className={styles.formLabel}>
             Passord *
           </label>
-          <input
-            type="password"
+          <PasswordInput
             name="password"
             id="password"
             autoComplete="new-password"
@@ -324,8 +327,7 @@ const Register = () => {
           <label htmlFor="confirmPassword" className={styles.formLabel}>
             Bekreft Passord *
           </label>
-          <input
-            type="password"
+          <PasswordInput
             name="confirmPassword"
             id="confirmPassword"
             autoComplete="new-password"
@@ -369,7 +371,7 @@ const Register = () => {
             <button
               type="button"
               className={styles.loginLinkButton}
-              onClick={() => navigate("/login")}
+              onClick={() => navigate("/login", { state: routeState })}
             >
               Logg inn her
             </button>

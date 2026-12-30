@@ -10,7 +10,7 @@ import styles from "./ResetPassword.module.css";
 import Button from "../Button/Button";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faXmark } from "@fortawesome/free-solid-svg-icons";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "../../firestoreConfig";
 
@@ -18,6 +18,8 @@ const ResetPassword = ({ setShowPasswordModal, setFeedbackMessage }: ResetPasswo
   const [userData, setUserData] = useState({ email: "" });
 
   const navigate = useNavigate();
+  // Keep "where to go after logging in" when going back to the login form
+  const { state: routeState } = useLocation();
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -26,7 +28,7 @@ const ResetPassword = ({ setShowPasswordModal, setFeedbackMessage }: ResetPasswo
 
   const handleExit = () => {
     setShowPasswordModal(false);
-    navigate("/login");
+    navigate("/login", { state: routeState });
   };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
@@ -40,7 +42,7 @@ const ResetPassword = ({ setShowPasswordModal, setFeedbackMessage }: ResetPasswo
       setFeedbackMessage(`Error: ${getErrorMessage(error)}`);
     }
 
-    navigate("/login");
+    navigate("/login", { state: routeState });
   };
   return (
     <div className={styles.outerWrapper}>

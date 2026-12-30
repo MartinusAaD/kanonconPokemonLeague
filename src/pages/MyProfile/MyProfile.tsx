@@ -13,6 +13,7 @@ import { getUser, listFamilyMembers } from "../../services/users";
 import { saveOwnProfile } from "../../services/profile";
 import ProfileForm from "./components/ProfileForm";
 import FamilyTab from "./components/FamilyTab";
+import GoogleConnectRow from "./components/GoogleConnectRow";
 import type { ChangeEvent, FormEvent } from "react";
 import type { ProfileFields } from "../../services/profile";
 import type { FamilyMember, FieldErrors } from "../../types";
@@ -263,6 +264,7 @@ const MyProfile = () => {
                     </span>
                   </div>
                 ))}
+                {user && <GoogleConnectRow user={user} />}
               </div>
 
               <Button

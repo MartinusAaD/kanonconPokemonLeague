@@ -12,6 +12,8 @@ import GoogleSignInButton, {
 } from "../../components/GoogleSignInButton/GoogleSignInButton";
 import { linkGoogle, signInWithGoogle } from "../../services/accounts";
 import { getErrorCode } from "../../utils/errors";
+import { getReturnPath } from "../../utils/returnPath";
+import PasswordInput from "../../components/PasswordInput/PasswordInput";
 
 /**
  * What went wrong, in words the player can act on. Firebase reports a wrong
@@ -48,7 +50,9 @@ const Login = () => {
   // Set when Google sign-in hit an existing password account: linked after the password login
   const [pendingGoogle, setPendingGoogle] = useState<AuthCredential | null>(null);
   const navigate = useNavigate();
-  const location = useLocation().pathname;
+  const { pathname: location, state: routeState } = useLocation();
+  // Where the player was before opening the login page
+  const returnTo = getReturnPath(routeState);
 
   useEffect(() => {
     // Allows for previous/next page shortcut to default to the correct modal
@@ -87,7 +91,7 @@ const Login = () => {
         await linkGoogle(credential.user, pendingGoogle);
         setPendingGoogle(null);
       }
-      navigate("/");
+      navigate(returnTo, { replace: true });
     } catch (error) {
       setFeedbackMessage(loginErrorMessage(getErrorCode(error)));
       setIsSubmitting(false);
@@ -102,7 +106,7 @@ const Login = () => {
 
     if (result.status === "signed-in") {
       // First-time Google users are sent on to the profile form by ProfileGate
-      navigate("/");
+      navigate(returnTo, { replace: true });
     } else if (result.status === "needs-link") {
       setPendingGoogle(result.credential);
       setUserData((prev) => ({ ...prev, email: result.email, password: "" }));
@@ -114,7 +118,7 @@ const Login = () => {
 
   const toggleResetPassword = () => {
     setShowPasswordModal(true);
-    navigate("/reset-password");
+    navigate("/reset-password", { state: routeState });
   };
 
   return (
@@ -153,8 +157,7 @@ const Login = () => {
             <label htmlFor="password" className={styles.formLabel}>
               Passord
             </label>
-            <input
-              type="password"
+            <PasswordInput
               name="password"
               id="password"
               autoComplete="current-password"
@@ -192,7 +195,7 @@ const Login = () => {
               <button
                 type="button"
                 className={styles.passwordResetButton}
-                onClick={() => navigate("/register")}
+                onClick={() => navigate("/register", { state: routeState })}
               >
                 Registrer deg her!
               </button>

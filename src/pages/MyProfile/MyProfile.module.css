@@ -132,6 +132,44 @@
   text-align: right;
 }
 
+/* "Koble til Google" in the Google row */
+.connectGoogleButton {
+  padding: var(--spacing-xs) var(--spacing-medium);
+  font-size: var(--font-size-xs);
+  font-weight: bold;
+  color: #1f1f1f;
+  background-color: #ffffff;
+  border: 1px solid #747775;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.connectGoogleButton:hover:not(:disabled) {
+  background-color: #f2f2f2;
+}
+
+.connectGoogleButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.connectSuccess,
+.connectError {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: bold;
+  text-align: center;
+}
+
+.connectSuccess {
+  color: var(--kanoncon-color-green);
+}
+
+.connectError {
+  color: var(--color-error);
+}
+
 /* Button Styles */
 .logoutCornerButton {
   padding: var(--spacing-small) var(--spacing-large);

@@ -45,7 +45,7 @@ const Navbar = () => {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
 
   // "Velkommen, {name}" shows briefly the first time we know who is logged in
   const [greeting, setGreeting] = useState<string | null>(null);
@@ -74,6 +74,9 @@ const Navbar = () => {
       document.removeEventListener("pointerdown", onPointer);
     };
   }, [menuOpen]);
+
+  // Login sends people back to this page afterwards (see utils/returnPath)
+  const loginState = { from: pathname + search };
 
   const deckBuilderPath = user ? "/my-decklists" : "/deck-builder/new";
   const links = [
@@ -137,6 +140,7 @@ const Navbar = () => {
           </button>
           <NavLink
             to={user ? "/my-profile" : "/login"}
+            state={user ? undefined : loginState}
             className={setActiveClass}
             aria-label={user ? "Min profil" : "Logg inn"}
           >
@@ -173,7 +177,11 @@ const Navbar = () => {
 
           <ul className={styles.mobileList}>
             <li>
-              <NavLink to={user ? "/my-profile" : "/login"} className={setMobileClass}>
+              <NavLink
+                to={user ? "/my-profile" : "/login"}
+                state={user ? undefined : loginState}
+                className={setMobileClass}
+              >
                 <FontAwesomeIcon icon={faUser} />
                 {user ? "Min profil" : "Logg inn"}
               </NavLink>

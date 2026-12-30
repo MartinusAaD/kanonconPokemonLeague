@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuthContext } from "../context/authContext";
+import { getReturnPath } from "../utils/returnPath";
 
 type GuardProps = { children: ReactNode };
 
@@ -25,8 +26,10 @@ export const AdminRoutesGuard = ({ children }: GuardProps) => {
 // left alone here: Register is busy writing it, and ProfileGate handles the rest.
 export const PublicRoutesGuard = ({ children }: GuardProps) => {
   const { user, hasProfile, loading } = useAuthContext();
+  const { state } = useLocation();
   if (loading) return null;
-  if (user && hasProfile) return <Navigate to="/my-profile" />;
+  // Same destination Login/Register pick, so whichever redirect wins agrees
+  if (user && hasProfile) return <Navigate to={getReturnPath(state, "/my-profile")} replace />;
   return children;
 };
 
