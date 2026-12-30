@@ -407,8 +407,9 @@
 }
 
 .familySectionHeader {
+  width: 100%;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
   gap: var(--spacing-medium);
 }
@@ -419,9 +420,12 @@
   margin: 0;
 }
 
+/* Same size as "Rediger Profil" on the profile tab */
 .addFamilyButton {
-  padding: var(--spacing-small) var(--spacing-large);
-  font-size: var(--font-size-base);
+  width: 100%;
+  max-width: 300px;
+  padding: var(--spacing-large) var(--spacing-xl);
+  font-size: var(--font-size-medium);
   font-weight: bold;
   border-radius: var(--border-radius-small);
   border: none;
@@ -445,25 +449,44 @@
   padding: var(--spacing-large) 0;
 }
 
+/* Same panel as the "Min Profil" info section, one row per family member */
 .familyList {
+  width: 100%;
   list-style: none;
-  padding: 0;
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-small);
+  background: rgba(var(--rgb-surface), 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: var(--border-radius-medium);
+  padding: var(--spacing-medium) var(--spacing-xl);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  border: 1px solid var(--color-glass-border);
 }
 
 .familyListItem {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  background: rgba(var(--rgb-surface), 0.95);
-  border: 1px solid rgba(var(--rgb-heading), 0.12);
-  border-radius: var(--border-radius-small);
-  padding: var(--spacing-medium) var(--spacing-large);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+  padding: var(--spacing-medium);
+  border-bottom: 1px solid rgba(var(--rgb-shade), 0.1);
   gap: var(--spacing-medium);
+}
+
+.familyListItem:last-child {
+  border-bottom: none;
+}
+
+@media screen and (max-width: 575px) {
+  .familyList {
+    padding: var(--spacing-small) var(--spacing-medium);
+  }
+
+  .familyListItem {
+    padding: var(--spacing-medium) var(--spacing-xs);
+  }
 }
 
 .familyMemberInfo {
@@ -472,6 +495,8 @@
   gap: var(--spacing-xs);
   text-align: left;
   flex: 1;
+  /* Long names wrap the buttons onto their own line instead of squeezing */
+  min-width: 180px;
 }
 
 .familyMemberName {
@@ -495,10 +520,12 @@
 
 .familyEditBtn,
 .familyDeleteBtn {
-  padding: var(--spacing-xs) var(--spacing-medium);
-  font-size: var(--font-size-xs);
+  min-width: 90px;
+  min-height: 40px;
+  padding: var(--spacing-small) var(--spacing-large);
+  font-size: var(--font-size-base);
   font-weight: bold;
-  border-radius: var(--border-radius-xs);
+  border-radius: var(--border-radius-small);
   border: none;
   cursor: pointer;
   transition: all 0.2s ease;
