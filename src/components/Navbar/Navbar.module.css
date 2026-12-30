@@ -75,8 +75,22 @@ a {
   width: var(--font-size-large);
 }
 
-.profileContainer {
+/* Right column: same 15% as the logo, so the links stay centred */
+.rightSide {
   flex: 15%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+/* Hugs the buttons; the greeting is positioned against its left edge */
+.buttonCluster {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.profileContainer {
   display: flex;
   justify-content: flex-end;
   align-items: center;
@@ -155,13 +169,16 @@ a.active {
 }
 
 .greetingClip {
-  /* Always as wide as the whole greeting; overflow only hides the slide */
-  flex-shrink: 0;
-  display: flex;
-  justify-content: flex-end;
+  /* Out of the flex row: floats left of the buttons and takes no space,
+     so the links never move. Overflow only hides the slide. */
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  transform: translateY(-50%);
   margin-right: var(--spacing-small);
   padding: var(--spacing-xs) 0;
   overflow: hidden;
+  pointer-events: none;
 }
 
 .greeting {

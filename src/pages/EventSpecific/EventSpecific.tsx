@@ -324,29 +324,31 @@ const EventSpecific = () => {
             {/* ── 2. Professor tools ── */}
             {isAdmin && <ProfessorBar eventId={id} savedShortUrl={eventData.shortUrl} />}
 
-            {/* ── 3. Sign up / my registration ── */}
-            <div className={styles.fadeInDelay1}>
-              {isCasual && !isClosed && (
-                <p className={styles.casualInfo}>
-                  Alle er velkomne, også uten påmelding! Meld deg gjerne på
-                  likevel, så vet vi hvor mange som kommer.
-                </p>
-              )}
-              {user ? (
-                <MyRegistrationPanel
-                  eventId={id}
-                  eventData={eventData}
-                  activePlayers={activePlayers}
-                  waitListPlayers={waitListPlayers}
-                  accountProfile={accountProfile}
-                  readOnly={isClosed}
-                  onWithdraw={requestWithdraw}
-                  withdrawingId={withdrawingId}
-                  setPopUpMessage={setPopUpMessage}
-                  setShowPopUpMessage={setShowPopUpMessage}
-                />
-              ) : (
-                !isClosed && (
+            {/* ── 3. Sign up / my registration ──
+                Not rendered when empty (guest on a closed event): an empty
+                box would still get the page's section gap on both sides */}
+            {(user || !isClosed) && (
+              <div className={`${styles.signupSection} ${styles.fadeInDelay1}`}>
+                {isCasual && !isClosed && (
+                  <p className={styles.casualInfo}>
+                    Alle er velkomne! Vi setter likevel pris på om du melder deg
+                    på, så vi vet hvor mange som kommer.
+                  </p>
+                )}
+                {user ? (
+                  <MyRegistrationPanel
+                    eventId={id}
+                    eventData={eventData}
+                    activePlayers={activePlayers}
+                    waitListPlayers={waitListPlayers}
+                    accountProfile={accountProfile}
+                    readOnly={isClosed}
+                    onWithdraw={requestWithdraw}
+                    withdrawingId={withdrawingId}
+                    setPopUpMessage={setPopUpMessage}
+                    setShowPopUpMessage={setShowPopUpMessage}
+                  />
+                ) : (
                   <ManualSignupForm
                     eventId={id}
                     eventData={eventData}
@@ -354,9 +356,9 @@ const EventSpecific = () => {
                     setPopUpMessage={setPopUpMessage}
                     alwaysShowDeckList
                   />
-                )
-              )}
-            </div>
+                )}
+              </div>
+            )}
 
             {/* ── 4. Player lists ── */}
               <div className={`${styles.playerRoosterWrapper} ${styles.fadeInDelay2}`}>

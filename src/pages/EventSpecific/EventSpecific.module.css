@@ -12,11 +12,15 @@
   min-height: 100vh;
 }
 
+/* One gap between every section of the page: the sections themselves carry
+   no outer margins, so the spacing is the same whichever ones are shown
+   (admin tools, casual notice, sign-up form or "Min påmelding"). */
 .eventContainer {
   width: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: var(--spacing-large);
   padding-top: var(--spacing-xl);
   padding-bottom: var(--spacing-xl);
 }
@@ -24,8 +28,14 @@
 .header {
   text-align: center;
   font-size: var(--font-size-xl);
+  margin: 0;
+}
 
-  margin-bottom: var(--spacing-medium);
+/* Casual notice + sign-up form / "Min påmelding": same gap inside */
+.signupSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-large);
 }
 
 .eventInfoContainer {
@@ -157,7 +167,7 @@
 .casualInfo {
   width: 100%;
   box-sizing: border-box;
-  margin: 0 0 var(--spacing-medium);
+  margin: 0;
   padding: var(--spacing-medium) var(--spacing-large);
   background: rgba(1, 142, 198, 0.08);
   border-radius: var(--border-radius-small);
@@ -181,7 +191,6 @@
   width: 100%;
   display: flex;
   flex-direction: column;
-  padding: var(--spacing-large) 0;
   gap: var(--spacing-large);
 }
 
@@ -588,7 +597,6 @@
   height: 28px;
   width: 45%;
   align-self: center;
-  margin-bottom: var(--spacing-medium);
 }
 
 .skeletonCard {
@@ -915,7 +923,6 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--spacing-medium);
-  margin-top: var(--spacing-medium);
   padding: var(--spacing-medium) var(--spacing-large);
   background: linear-gradient(
     135deg,

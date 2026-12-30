@@ -113,51 +113,56 @@ const Navbar = () => {
           ))}
         </ul>
 
-        {greeting && (
-          // The clip box ends at the buttons, so the text slides out from
-          // behind their left edge instead of passing over them
-          <div className={styles.greetingClip}>
-            <p
-              className={styles.greeting}
-              role="status"
-              onAnimationEnd={() => setGreeting(null)}
+        <div className={styles.rightSide}>
+          <div className={styles.buttonCluster}>
+            {greeting && (
+              // Floats just left of the buttons, so it never pushes the links.
+              // The clip box ends at the buttons: the text slides out from
+              // behind their left edge instead of passing over them.
+              <div className={styles.greetingClip}>
+                <p
+                  className={styles.greeting}
+                  role="status"
+                  onAnimationEnd={() => setGreeting(null)}
+                >
+                  Velkommen, {greeting}!
+                </p>
+              </div>
+            )}
+
+            <div className={styles.profileContainer}>
+              <button
+                type="button"
+                className={styles.themeToggle}
+                onClick={toggleTheme}
+                aria-label={themeLabel}
+                aria-pressed={isDark}
+                title={isDark ? "Lyst tema" : "Mørkt tema"}
+              >
+                <FontAwesomeIcon icon={isDark ? faMoonSolid : faMoonOutline} />
+              </button>
+              <NavLink
+                to={user ? "/my-profile" : "/login"}
+                state={user ? undefined : loginState}
+                className={setActiveClass}
+                aria-label={user ? "Min profil" : "Logg inn"}
+              >
+                <FontAwesomeIcon icon={faUser} />
+              </NavLink>
+            </div>
+
+            <button
+              type="button"
+              className={styles.menuButton}
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-label={menuOpen ? "Lukk meny" : "Åpne meny"}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
             >
-              Velkommen, {greeting}!
-            </p>
+              <FontAwesomeIcon icon={menuOpen ? faXmark : faBars} />
+            </button>
           </div>
-        )}
-
-        <div className={styles.profileContainer}>
-          <button
-            type="button"
-            className={styles.themeToggle}
-            onClick={toggleTheme}
-            aria-label={themeLabel}
-            aria-pressed={isDark}
-            title={isDark ? "Lyst tema" : "Mørkt tema"}
-          >
-            <FontAwesomeIcon icon={isDark ? faMoonSolid : faMoonOutline} />
-          </button>
-          <NavLink
-            to={user ? "/my-profile" : "/login"}
-            state={user ? undefined : loginState}
-            className={setActiveClass}
-            aria-label={user ? "Min profil" : "Logg inn"}
-          >
-            <FontAwesomeIcon icon={faUser} />
-          </NavLink>
         </div>
-
-        <button
-          type="button"
-          className={styles.menuButton}
-          onClick={() => setMenuOpen((open) => !open)}
-          aria-label={menuOpen ? "Lukk meny" : "Åpne meny"}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-menu"
-        >
-          <FontAwesomeIcon icon={menuOpen ? faXmark : faBars} />
-        </button>
       </nav>
 
       {menuOpen && (

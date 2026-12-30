@@ -380,7 +380,9 @@ const DeckBuilder = () => {
 
       {/* ── Dialogs ──────────────────────────────────────────────────────── */}
 
-      {showGuestModal && <GuestModal onClose={() => setShowGuestModal(false)} />}
+      {/* Only for visitors: closes by itself when the account finishes loading,
+          e.g. right after coming back here from logging in */}
+      {showGuestModal && !user && <GuestModal onClose={() => setShowGuestModal(false)} />}
 
       <ConfirmDialog
         isOpen={showClearModal}
