@@ -51,9 +51,17 @@
 
 .errorMessage {
   color: var(--color-error);
-  height: var(--font-size-xs);
+  min-height: var(--font-size-xs);
+  line-height: 1.4;
   font-size: var(--font-size-xs);
   font-weight: bold;
+}
+
+/* Multi-line guidance, e.g. "log in once with your password to link Google" */
+.infoMessage {
+  font-size: var(--font-size-xs);
+  font-weight: bold;
+  line-height: 1.4;
 }
 
 .submitButton {
@@ -80,13 +88,13 @@
 .passwordResetButton {
   background-color: rgba(var(--rgb-surface), 0);
   border: none;
-  color: purple;
+  color: var(--kanoncon-color-blue);
   font-size: var(--font-size-base);
   text-decoration: underline;
 }
 
 .passwordResetButton:hover {
-  color: purple;
+  opacity: 0.8;
 }
 
 .passwordResetButton:active {

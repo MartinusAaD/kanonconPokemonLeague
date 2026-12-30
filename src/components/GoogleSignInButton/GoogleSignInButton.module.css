@@ -1,0 +1,59 @@
+/* Google's "Sign in with Google" branding: the white pill, in both site themes */
+.googleButton {
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  font-size: var(--font-size-base);
+  font-weight: 600;
+  color: #1f1f1f;
+  background-color: #ffffff;
+  border: 1px solid #747775;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.googleButton:hover:not(:disabled) {
+  background-color: #f2f2f2;
+}
+
+.googleButton:focus-visible {
+  outline: 2px solid var(--kanoncon-color-blue);
+  outline-offset: 2px;
+}
+
+.googleButton:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.googleButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.googleIcon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+/* "eller" line between the Google button and the email form */
+.divider {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-small);
+  color: #747775;
+  font-size: var(--font-size-xs);
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid #c4c7c5;
+}

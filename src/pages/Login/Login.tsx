@@ -3,14 +3,22 @@ import type { ChangeEvent, FormEvent } from "react";
 import styles from "./Login.module.css";
 import Button from "../../components/Button/Button";
 import { signInWithEmailAndPassword } from "firebase/auth";
+import type { AuthCredential } from "firebase/auth";
 import { useLocation, useNavigate } from "react-router-dom";
 import { auth } from "../../firestoreConfig";
 import ResetPassword from "../../components/ResetPassword/ResetPassword";
+import GoogleSignInButton, {
+  OrDivider,
+} from "../../components/GoogleSignInButton/GoogleSignInButton";
+import { linkGoogle, signInWithGoogle } from "../../services/accounts";
 
 const Login = () => {
   const [userData, setUserData] = useState({ email: "", password: "" });
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  // Set when Google sign-in hit an existing password account: linked after the password login
+  const [pendingGoogle, setPendingGoogle] = useState<AuthCredential | null>(null);
   const navigate = useNavigate();
   const location = useLocation().pathname;
 
@@ -32,14 +40,39 @@ const Login = () => {
     e.preventDefault();
 
     try {
-      await signInWithEmailAndPassword(
+      const credential = await signInWithEmailAndPassword(
         auth,
         userData.email,
         userData.password,
       );
+      if (pendingGoogle) {
+        // From now on this account can also be opened with "Fortsett med Google"
+        await linkGoogle(credential.user, pendingGoogle);
+        setPendingGoogle(null);
+      }
       navigate("/");
     } catch {
       setFeedbackMessage("Fant ikke brukeren, prøv igjen!");
+    }
+  };
+
+  const handleGoogle = async () => {
+    setIsGoogleLoading(true);
+    setFeedbackMessage("");
+    const result = await signInWithGoogle();
+    setIsGoogleLoading(false);
+
+    if (result.status === "signed-in") {
+      // First-time Google users are sent on to the profile form by ProfileGate
+      navigate("/");
+    } else if (result.status === "needs-link") {
+      setPendingGoogle(result.credential);
+      setUserData((prev) => ({ ...prev, email: result.email, password: "" }));
+      setFeedbackMessage(
+        "Du har allerede en konto med denne e-posten. Logg inn med passordet ditt én gang, så kobles Google til kontoen.",
+      );
+    } else if (result.status === "error") {
+      setFeedbackMessage(result.message);
     }
   };
 
@@ -53,6 +86,18 @@ const Login = () => {
       {!showPasswordModal && (
         <form className={styles.loginForm} noValidate onSubmit={handleSubmit}>
           <h1 className={styles.formHeader}>Logg Inn</h1>
+          {!pendingGoogle && (
+            <>
+              <div className={styles.groupContainer}>
+                <GoogleSignInButton
+                  onClick={handleGoogle}
+                  disabled={isGoogleLoading}
+                  label={isGoogleLoading ? "Venter på Google..." : "Fortsett med Google"}
+                />
+              </div>
+              <OrDivider />
+            </>
+          )}
           <div className={styles.groupContainer}>
             <label htmlFor="email" className={styles.formLabel}>
               Email
@@ -83,7 +128,9 @@ const Login = () => {
           </div>
           {feedbackMessage && (
             <div className={styles.groupContainer}>
-              <p className={styles.errorMessage}>{feedbackMessage}</p>
+              <p className={pendingGoogle ? styles.infoMessage : styles.errorMessage}>
+                {feedbackMessage}
+              </p>
             </div>
           )}
 

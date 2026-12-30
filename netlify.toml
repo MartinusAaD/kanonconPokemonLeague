@@ -13,6 +13,15 @@
   [headers.values]
     X-Content-Type-Options = "nosniff"
 
+# Serve Firebase's sign-in handler from our own domain, so Google's sign-in
+# window says "continue to kcpl.no" (VITE_FIREBASE_AUTH_DOMAIN = kcpl.no).
+# Must stay above the catch-all below.
+[[redirects]]
+  from = "/__/auth/*"
+  to = "https://kanonconpokemonleague.firebaseapp.com/__/auth/:splat"
+  status = 200
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

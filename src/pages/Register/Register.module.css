@@ -139,7 +139,7 @@
 .loginLinkButton {
   background: none;
   border: none;
-  color: purple;
+  color: var(--kanoncon-color-blue);
   font-size: var(--font-size-base);
   text-decoration: underline;
   cursor: pointer;

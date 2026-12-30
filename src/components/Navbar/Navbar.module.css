@@ -137,10 +137,11 @@ a.active {
 
 /* ─── Welcome greeting (shown once, then slides away) ─── */
 
+/* Starts and ends tucked behind the right edge of .greetingClip (= the buttons) */
 @keyframes greetInOut {
   0% {
     opacity: 0;
-    transform: translateX(40px);
+    transform: translateX(100%);
   }
   12%,
   80% {
@@ -149,13 +150,21 @@ a.active {
   }
   100% {
     opacity: 0;
-    transform: translateX(40px);
+    transform: translateX(100%);
   }
 }
 
-.greeting {
+.greetingClip {
+  /* Always as wide as the whole greeting; overflow only hides the slide */
   flex-shrink: 0;
-  margin: 0 var(--spacing-small);
+  display: flex;
+  justify-content: flex-end;
+  margin-right: var(--spacing-small);
+  padding: var(--spacing-xs) 0;
+  overflow: hidden;
+}
+
+.greeting {
   white-space: nowrap;
   font-weight: bold;
   color: var(--font-color-light);
@@ -345,7 +354,7 @@ a.active {
 
   .navbarList,
   .profileContainer,
-  .greeting,
+  .greetingClip,
   .menuButton,
   .mobileMenu {
     display: none !important;

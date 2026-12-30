@@ -111,13 +111,17 @@ const Navbar = () => {
         </ul>
 
         {greeting && (
-          <p
-            className={styles.greeting}
-            role="status"
-            onAnimationEnd={() => setGreeting(null)}
-          >
-            Velkommen, {greeting}!
-          </p>
+          // The clip box ends at the buttons, so the text slides out from
+          // behind their left edge instead of passing over them
+          <div className={styles.greetingClip}>
+            <p
+              className={styles.greeting}
+              role="status"
+              onAnimationEnd={() => setGreeting(null)}
+            >
+              Velkommen, {greeting}!
+            </p>
+          </div>
         )}
 
         <div className={styles.profileContainer}>

@@ -18,7 +18,11 @@ export type RegisterErrors = FieldErrors<keyof RegisterFormData>;
 export const useRegisterValidation = () => {
   const [validationErrors, setValidationErrors] = useState<RegisterErrors>({});
 
-  const validate = (formData: RegisterFormData) => {
+  /** requirePassword: false for Google accounts, which have no password here */
+  const validate = (
+    formData: RegisterFormData,
+    { requirePassword = true }: { requirePassword?: boolean } = {},
+  ) => {
     const errors: RegisterErrors = {};
 
     if (!formData.firstName.trim()) {
@@ -43,7 +47,9 @@ export const useRegisterValidation = () => {
 
     Object.assign(errors, validateContact(formData));
 
-    if (!formData.password) {
+    if (!requirePassword) {
+      // Skip both password checks
+    } else if (!formData.password) {
       errors.password = "Passord er påkrevd";
     } else if (formData.password.length < 6) {
       errors.password = "Passordet må være minst 6 tegn";
@@ -55,7 +61,9 @@ export const useRegisterValidation = () => {
       errors.password = "Passordet må inneholde minst ett spesialtegn";
     }
 
-    if (!formData.confirmPassword) {
+    if (!requirePassword) {
+      // Google accounts: nothing to confirm
+    } else if (!formData.confirmPassword) {
       errors.confirmPassword = "Bekreft passordet";
     } else if (formData.password !== formData.confirmPassword) {
       errors.confirmPassword = "Passordene stemmer ikke overens";

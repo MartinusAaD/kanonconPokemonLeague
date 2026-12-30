@@ -13,12 +13,14 @@ import PageNotFound from "../pages/PageNotFound/PageNotFound";
 import ShortLinkRedirect from "../pages/ShortLinkRedirect/ShortLinkRedirect";
 import {
   AdminRoutesGuard,
+  CompleteProfileGuard,
   PrivateRoutesGuard,
   PublicRoutesGuard,
 } from "./RouteGuards";
 
 // Pages most visitors never open are downloaded only when they are visited
 const Register = lazy(() => import("../pages/Register/Register"));
+const CompleteProfile = lazy(() => import("../pages/CompleteProfile/CompleteProfile"));
 const PlayersList = lazy(() => import("../pages/PlayersList/PlayersList"));
 const MyProfile = lazy(() => import("../pages/MyProfile/MyProfile"));
 const CreateEvent = lazy(() => import("../pages/CreateEvent/CreateEvent"));
@@ -66,6 +68,16 @@ export const router = createBrowserRouter(
             <PublicRoutesGuard>
               <Register />
             </PublicRoutesGuard>
+          }
+        />
+
+        {/* Second step of a Google sign-up */}
+        <Route
+          path="/complete-profile"
+          element={
+            <CompleteProfileGuard>
+              <CompleteProfile />
+            </CompleteProfileGuard>
           }
         />
 

@@ -10,11 +10,14 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../../firestoreConfig";
-import { isPlayerIdTaken, upsertPlayer } from "../../services/players";
-import { createUser } from "../../services/users";
+import { isPlayerIdTaken } from "../../services/players";
+import { setUpAccount, signInWithGoogle } from "../../services/accounts";
 import { useNavigate } from "react-router-dom";
 import { useRegisterValidation } from "../../hooks/useRegisterValidation";
-import { normalizePhone, saveContact } from "../../services/contacts";
+import { useAuthContext } from "../../context/authContext";
+import GoogleSignInButton, {
+  OrDivider,
+} from "../../components/GoogleSignInButton/GoogleSignInButton";
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -29,9 +32,30 @@ const Register = () => {
   });
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const { validationErrors, setValidationErrors, validate } =
     useRegisterValidation();
+  const { refreshProfile } = useAuthContext();
   const navigate = useNavigate();
+
+  const handleGoogle = async () => {
+    setIsGoogleLoading(true);
+    setFeedbackMessage("");
+    const result = await signInWithGoogle();
+    setIsGoogleLoading(false);
+
+    if (result.status === "signed-in") {
+      // New accounts are sent on to the profile form by ProfileGate once the
+      // auth context has caught up; existing accounts simply stay signed in
+      navigate("/");
+    } else if (result.status === "needs-link") {
+      setFeedbackMessage(
+        "Du har allerede en konto med denne e-posten. Logg inn med passordet ditt for å koble til Google.",
+      );
+    } else if (result.status === "error") {
+      setFeedbackMessage(result.message);
+    }
+  };
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -65,33 +89,11 @@ const Register = () => {
         formData.email.trim(),
         formData.password,
       );
-      const uid = userCredential.user.uid;
+      // 3. User document, Player ID claim and private contact info
+      await setUpAccount(userCredential.user.uid, formData);
 
-      // 3. Create user document in Firestore
-      await createUser(uid, {
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        playerId: formData.playerId.trim(),
-        birthYear: formData.birthYear.trim(),
-        email: formData.email.trim(),
-        phoneNumber: normalizePhone(formData.phoneNumber),
-        role: "player",
-      });
-
-      // 4. Upsert player document and claim the player ID
-      await upsertPlayer(formData.playerId.trim(), {
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        birthYear: formData.birthYear.trim(),
-        claimedByUid: uid,
-      });
-
-      // 5. Contact info goes to the private collection
-      await saveContact(formData.playerId.trim(), {
-        email: formData.email,
-        phoneNumber: formData.phoneNumber,
-      });
-
+      // 4. Let the app know the profile exists before opening it
+      await refreshProfile();
       navigate("/my-profile");
     } catch (error) {
       const code = getErrorCode(error);
@@ -112,6 +114,15 @@ const Register = () => {
     <div className={styles.registerWrapper}>
       <form className={styles.registerForm} noValidate onSubmit={handleSubmit}>
         <h1 className={styles.formHeader}>Opprett Konto</h1>
+
+        <div className={styles.groupContainer}>
+          <GoogleSignInButton
+            onClick={handleGoogle}
+            disabled={isGoogleLoading || isSubmitting}
+            label={isGoogleLoading ? "Venter på Google..." : "Registrer deg med Google"}
+          />
+        </div>
+        <OrDivider />
 
         {/* First Name */}
         <div className={styles.groupContainer}>
