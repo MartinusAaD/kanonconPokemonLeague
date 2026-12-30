@@ -133,6 +133,7 @@ const Register = () => {
             type="text"
             name="firstName"
             id="firstName"
+            autoComplete="given-name"
             className={styles.formInput}
             placeholder="Skriv inn fornavnet ditt"
             maxLength={50}
@@ -153,6 +154,7 @@ const Register = () => {
             type="text"
             name="lastName"
             id="lastName"
+            autoComplete="family-name"
             className={styles.formInput}
             placeholder="Skriv inn etternavnet ditt"
             maxLength={50}
@@ -177,6 +179,8 @@ const Register = () => {
             type="text"
             name="playerId"
             id="playerId"
+            inputMode="numeric"
+            autoComplete="off"
             className={styles.formInput}
             placeholder="Kun tall — tildelt via Pokémon Play"
             maxLength={20}
@@ -197,6 +201,8 @@ const Register = () => {
             type="text"
             name="birthYear"
             id="birthYear"
+            inputMode="numeric"
+            autoComplete="bday-year"
             className={styles.formInput}
             placeholder="f.eks. 1995"
             maxLength={4}
@@ -217,6 +223,7 @@ const Register = () => {
             type="email"
             name="email"
             id="email"
+            autoComplete="email"
             className={styles.formInput}
             placeholder="Skriv inn e-posten din"
             maxLength={100}
@@ -237,6 +244,7 @@ const Register = () => {
             type="tel"
             name="phoneNumber"
             id="phoneNumber"
+            autoComplete="tel"
             className={styles.formInput}
             placeholder="Skriv inn telefonnummeret ditt"
             maxLength={20}
@@ -259,6 +267,7 @@ const Register = () => {
             type="password"
             name="password"
             id="password"
+            autoComplete="new-password"
             className={`${styles.formInput} ${
               formData.password.length === 0
                 ? ""
@@ -319,6 +328,7 @@ const Register = () => {
             type="password"
             name="confirmPassword"
             id="confirmPassword"
+            autoComplete="new-password"
             className={`${styles.formInput} ${
               formData.confirmPassword.length === 0
                 ? ""

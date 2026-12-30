@@ -11,11 +11,39 @@ import GoogleSignInButton, {
   OrDivider,
 } from "../../components/GoogleSignInButton/GoogleSignInButton";
 import { linkGoogle, signInWithGoogle } from "../../services/accounts";
+import { getErrorCode } from "../../utils/errors";
+
+/**
+ * What went wrong, in words the player can act on. Firebase reports a wrong
+ * email and a wrong password the same way (so nobody can probe which emails
+ * have accounts), so those share one message.
+ */
+const loginErrorMessage = (code: string | undefined) => {
+  switch (code) {
+    case "auth/invalid-email":
+      return "E-postadressen ser ikke riktig ut.";
+    case "auth/missing-password":
+      return "Skriv inn passordet ditt.";
+    case "auth/too-many-requests":
+      return "For mange forsøk. Vent litt, eller nullstill passordet ditt.";
+    case "auth/network-request-failed":
+      return "Ingen kontakt med serveren. Sjekk internettforbindelsen og prøv igjen.";
+    case "auth/user-disabled":
+      return "Denne kontoen er deaktivert. Ta kontakt med oss.";
+    default:
+      return "Feil e-post eller passord. Prøv igjen.";
+  }
+};
+
+// Guidance, not an error: shown in the neutral style
+const LINK_GOOGLE_MESSAGE =
+  "Du har allerede en konto med denne e-posten. Logg inn med passordet ditt én gang, så kobles Google til kontoen.";
 
 const Login = () => {
   const [userData, setUserData] = useState({ email: "", password: "" });
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   // Set when Google sign-in hit an existing password account: linked after the password login
   const [pendingGoogle, setPendingGoogle] = useState<AuthCredential | null>(null);
@@ -38,11 +66,20 @@ const Login = () => {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    if (!userData.email.trim()) {
+      setFeedbackMessage("Skriv inn e-posten din.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setFeedbackMessage("");
 
     try {
       const credential = await signInWithEmailAndPassword(
         auth,
-        userData.email,
+        userData.email.trim(),
         userData.password,
       );
       if (pendingGoogle) {
@@ -51,8 +88,9 @@ const Login = () => {
         setPendingGoogle(null);
       }
       navigate("/");
-    } catch {
-      setFeedbackMessage("Fant ikke brukeren, prøv igjen!");
+    } catch (error) {
+      setFeedbackMessage(loginErrorMessage(getErrorCode(error)));
+      setIsSubmitting(false);
     }
   };
 
@@ -68,9 +106,7 @@ const Login = () => {
     } else if (result.status === "needs-link") {
       setPendingGoogle(result.credential);
       setUserData((prev) => ({ ...prev, email: result.email, password: "" }));
-      setFeedbackMessage(
-        "Du har allerede en konto med denne e-posten. Logg inn med passordet ditt én gang, så kobles Google til kontoen.",
-      );
+      setFeedbackMessage(LINK_GOOGLE_MESSAGE);
     } else if (result.status === "error") {
       setFeedbackMessage(result.message);
     }
@@ -100,14 +136,15 @@ const Login = () => {
           )}
           <div className={styles.groupContainer}>
             <label htmlFor="email" className={styles.formLabel}>
-              Email
+              E-post
             </label>
             <input
               type="email"
               name="email"
               id="email"
+              autoComplete="email"
               className={styles.formInput}
-              placeholder="Skriv inn eposten din"
+              placeholder="Skriv inn e-posten din"
               onChange={handleChange}
               value={userData.email}
             />
@@ -120,6 +157,7 @@ const Login = () => {
               type="password"
               name="password"
               id="password"
+              autoComplete="current-password"
               className={styles.formInput}
               placeholder="Skriv inn passordet ditt"
               onChange={handleChange}
@@ -128,15 +166,24 @@ const Login = () => {
           </div>
           {feedbackMessage && (
             <div className={styles.groupContainer}>
-              <p className={pendingGoogle ? styles.infoMessage : styles.errorMessage}>
+              <p
+                className={
+                  feedbackMessage === LINK_GOOGLE_MESSAGE ? styles.infoMessage : styles.errorMessage
+                }
+                role={feedbackMessage === LINK_GOOGLE_MESSAGE ? "status" : "alert"}
+              >
                 {feedbackMessage}
               </p>
             </div>
           )}
 
           <div className={styles.groupContainer}>
-            <Button className={styles.submitButton} type={"submit"}>
-              Logg Inn
+            <Button
+              className={styles.submitButton}
+              type={"submit"}
+              disabled={isSubmitting || isGoogleLoading}
+            >
+              {isSubmitting ? "Logger inn..." : "Logg Inn"}
             </Button>
           </div>
           <div className={styles.groupContainer}>
@@ -153,7 +200,7 @@ const Login = () => {
           </div>
           <div className={styles.groupContainer}>
             <p>
-              Glømt passord? Nullstill{" "}
+              Glemt passord? Nullstill{" "}
               <Button
                 className={styles.passwordResetButton}
                 type={"button"}

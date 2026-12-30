@@ -48,14 +48,15 @@ const ResetPassword = ({ setShowPasswordModal, setFeedbackMessage }: ResetPasswo
         <h1 className={styles.header}>Nullstill Passord</h1>
         <div className={styles.groupContainer}>
           <label htmlFor="email" className={styles.label}>
-            Email
+            E-post
           </label>
           <input
             type="email"
             name="email"
             id="email"
+            autoComplete="email"
             className={styles.input}
-            placeholder="Skriv inn eposten din"
+            placeholder="Skriv inn e-posten din"
             onChange={handleChange}
             value={userData.email}
           />
@@ -63,7 +64,7 @@ const ResetPassword = ({ setShowPasswordModal, setFeedbackMessage }: ResetPasswo
 
         <div className={styles.groupContainer}>
           <p className={styles.paragraph}>
-            Om eposten er gyldig, så får du tilsendt en epost med videre info.
+            Om e-posten er gyldig, får du tilsendt en e-post med videre info.
           </p>
         </div>
 

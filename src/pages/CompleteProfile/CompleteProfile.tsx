@@ -18,13 +18,25 @@ const splitName = (displayName: string | null) => {
 
 type FieldName = "firstName" | "lastName" | "playerId" | "birthYear" | "email" | "phoneNumber";
 
-const FIELDS: { name: FieldName; label: string; placeholder: string; maxLength: number; type?: string }[] = [
-  { name: "firstName", label: "Fornavn *", placeholder: "Skriv inn fornavnet ditt", maxLength: 50 },
-  { name: "lastName", label: "Etternavn *", placeholder: "Skriv inn etternavnet ditt", maxLength: 50 },
-  { name: "playerId", label: "Player ID *", placeholder: "Kun tall — tildelt via Pokémon Play", maxLength: 20 },
-  { name: "birthYear", label: "Fødselsår *", placeholder: "f.eks. 1995", maxLength: 4 },
-  { name: "email", label: "E-post *", placeholder: "Skriv inn e-posten din", maxLength: 100, type: "email" },
-  { name: "phoneNumber", label: "Mobilnummer *", placeholder: "Skriv inn telefonnummeret ditt", maxLength: 20, type: "tel" },
+type FieldSpec = {
+  name: FieldName;
+  label: string;
+  placeholder: string;
+  maxLength: number;
+  type?: string;
+  /** Lets browsers and password managers fill the field in */
+  autoComplete: string;
+  /** "numeric" opens the number keypad on phones */
+  inputMode?: "numeric";
+};
+
+const FIELDS: FieldSpec[] = [
+  { name: "firstName", label: "Fornavn *", placeholder: "Skriv inn fornavnet ditt", maxLength: 50, autoComplete: "given-name" },
+  { name: "lastName", label: "Etternavn *", placeholder: "Skriv inn etternavnet ditt", maxLength: 50, autoComplete: "family-name" },
+  { name: "playerId", label: "Player ID *", placeholder: "Kun tall — tildelt via Pokémon Play", maxLength: 20, autoComplete: "off", inputMode: "numeric" },
+  { name: "birthYear", label: "Fødselsår *", placeholder: "f.eks. 1995", maxLength: 4, autoComplete: "bday-year", inputMode: "numeric" },
+  { name: "email", label: "E-post *", placeholder: "Skriv inn e-posten din", maxLength: 100, type: "email", autoComplete: "email" },
+  { name: "phoneNumber", label: "Mobilnummer *", placeholder: "Skriv inn telefonnummeret ditt", maxLength: 20, type: "tel", autoComplete: "tel" },
 ];
 
 /**
@@ -99,7 +111,7 @@ const CompleteProfile = () => {
           bli med på eventer.
         </p>
 
-        {FIELDS.map(({ name, label, placeholder, maxLength, type = "text" }) => (
+        {FIELDS.map(({ name, label, placeholder, maxLength, type = "text", autoComplete, inputMode }) => (
           <div className={styles.groupContainer} key={name}>
             <label htmlFor={name} className={styles.formLabel}>
               {label}
@@ -108,6 +120,8 @@ const CompleteProfile = () => {
               type={type}
               name={name}
               id={name}
+              autoComplete={autoComplete}
+              inputMode={inputMode}
               className={styles.formInput}
               placeholder={placeholder}
               maxLength={maxLength}
